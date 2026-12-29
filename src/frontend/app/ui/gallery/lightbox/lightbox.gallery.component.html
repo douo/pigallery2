@@ -7,6 +7,8 @@
   <div class="lightbox" #lightbox>
     <app-gallery-lightbox-media [gridMedia]="activePhoto()"
       [nextGridMedia]="nextGridMedia()"
+      [next2GridMedia]="next2GridMedia()"
+      [prevGridMedia]="prevGridMedia()"
       [loadMedia]="!animating()"
       [zoom]="zoom()"
       [drag]="drag()"
@@ -36,6 +38,8 @@
     @if (isOpen()) {
       <app-lightbox-controls
         [activePhoto]="activePhoto()"
+        [activeIndex]="activeIndex()"
+        [totalCount]="totalCount()"
         [slideShowRunning]="slideShowRunning()"
         [(zoom)]="zoom"
         [(drag)]="drag"

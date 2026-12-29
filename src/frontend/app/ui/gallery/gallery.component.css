@@ -3,11 +3,13 @@ app-frame {
   flex-direction: column;
   min-height: 100vh;
   margin: 0;
+  overflow-x: clip;
 }
 
 .container-fluid {
   width: 100%;
   padding: 0;
+  overflow-x: clip;
 }
 
 
@@ -49,4 +51,104 @@ app-gallery-map, .gallery-map-placeholder {
 .empty-frame {
   position: fixed;
   inset: 0;
+}
+
+.set-action-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 6px 12px 10px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--stash-surface, #181b22);
+  border: 1px solid var(--stash-border, #262b36);
+}
+
+.set-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.set-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--stash-text, #edf0f7);
+  word-break: break-word;
+}
+
+.set-meta {
+  font-size: 0.8rem;
+  color: var(--stash-muted, #8b95a8);
+}
+
+.set-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.set-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--stash-border, #262b36);
+  background: var(--stash-elevated, #1f232e);
+  color: var(--stash-text, #edf0f7);
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.set-btn:hover {
+  border-color: var(--stash-border-hover, #47526c);
+}
+
+.set-btn.fav-on {
+  border-color: rgba(244, 63, 94, 0.5);
+  background: rgba(244, 63, 94, 0.18);
+  color: #fda4af;
+}
+
+.set-btn-accent {
+  border-color: rgba(99, 102, 241, 0.45);
+  background: rgba(99, 102, 241, 0.18);
+  color: #c7d2fe;
+}
+
+.set-btn-accent:hover {
+  background: rgba(99, 102, 241, 0.3);
+}
+
+.set-stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: var(--stash-bg, #0f1117);
+  border: 1px solid var(--stash-border, #262b36);
+}
+
+.star-btn {
+  border: 0;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+  padding: 1px 2px;
+  font-size: 0.95rem;
+  line-height: 1;
+}
+
+.star-btn:hover,
+.star-btn.filled {
+  color: #fbbf24;
 }

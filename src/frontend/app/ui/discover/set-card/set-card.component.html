@@ -1,0 +1,43 @@
+<a class="poster-card" [class.compact]="compact()" [routerLink]="['/gallery', item().relPath]" [title]="item().name">
+  <div class="poster-media">
+    @let cover = thumbnail();
+    @if (cover && cover.Available && cover.Src) {
+      <img class="poster-img" [src]="cover.Src" [alt]="item().name" loading="lazy" decoding="async" />
+    } @else {
+      <div class="poster-placeholder">
+        <app-icon class="no-image" />
+      </div>
+    }
+
+    <div class="badges-tl">
+      @if (isViewed()) {
+        <span class="pill pill-viewed" title="已阅">
+          <ng-icon name="ionCheckmarkDoneOutline" />
+        </span>
+      }
+      @if (rating() > 0) {
+        <span class="pill pill-rating">
+          <ng-icon name="ionStar" /> {{ rating() }}
+        </span>
+      }
+    </div>
+
+    <div class="badges-tr">
+      @if (countLabel()) {
+        <span class="pill">{{ countLabel() }}</span>
+      }
+      <button type="button" class="fav-btn" [class.is-fav]="isFavorite()"
+        (click)="onToggleFavorite($event)"
+        [title]="isFavorite() ? '取消收藏' : '收藏套图'">
+        <ng-icon [name]="isFavorite() ? 'ionHeart' : 'ionHeartOutline'" />
+      </button>
+    </div>
+
+    <div class="poster-overlay">
+      @if (agencyTag()) {
+        <div class="agency-tag">{{ agencyTag() }}</div>
+      }
+      <div class="set-name">{{ item().name }}</div>
+    </div>
+  </div>
+</a>

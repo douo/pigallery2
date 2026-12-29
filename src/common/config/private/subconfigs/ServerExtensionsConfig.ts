@@ -92,7 +92,7 @@ export class ServerExtensionsConfig extends ClientExtensionsConfig {
     },
     description: $localize`Repository url that points to a list of extensions in .md format.`,
   })
-  repositoryUrl: string = 'https://raw.githubusercontent.com/bpatrik/pigallery2/master/extension/REPOSITORY.md';
+  repositoryUrl: string = '';
 
   @ConfigProperty({
     type: 'string',

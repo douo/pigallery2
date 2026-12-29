@@ -1,0 +1,141 @@
+<app-frame [showSearch]="true" [showShare]="false">
+  <div body class="home-shell">
+    @if (loading() && !dashboard()) {
+      <div class="home-loading">正在加载图库概览...</div>
+    } @else if (dashboard(); as data) {
+      <!-- Compact Stash-style Hero & Quick Actions -->
+      <section class="hero-bar">
+        <div class="hero-stats">
+          <div class="stat-pill">
+            <span class="stat-val">{{ data.stats.totalDirs.toLocaleString() }}</span>
+            <span class="stat-label">套图 / 目录</span>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-val">{{ data.stats.totalPhotos.toLocaleString() }}</span>
+            <span class="stat-label">张写真</span>
+          </div>
+          <a class="stat-pill stat-link" [routerLink]="['/favorites']">
+            <span class="stat-val text-rose">{{ data.stats.favoriteSetCount }}</span>
+            <span class="stat-label">收藏套图</span>
+          </a>
+          <a class="stat-pill stat-link" [routerLink]="['/history']">
+            <span class="stat-val text-emerald">{{ data.stats.viewedSetCount }}</span>
+            <span class="stat-label">已阅套图</span>
+          </a>
+        </div>
+
+        <div class="hero-actions">
+          <button type="button" class="action-btn action-primary" (click)="userState.jumpToRandomSet()">
+            <ng-icon name="ionDiceOutline" /> 随机进入一套
+          </button>
+          <a class="action-btn" [routerLink]="['/discover']">
+            <ng-icon name="ionCompassOutline" /> 随机探索墙
+          </a>
+          <button type="button" class="action-btn" (click)="userState.toggleDrawer()">
+            <ng-icon name="ionLayersOutline" /> 全部机构 ({{ totalVisibleAgencies() }})
+          </button>
+        </div>
+      </section>
+
+      <!-- Continue Browsing -->
+      @if (data.recentlyViewed.length > 0) {
+        <section class="home-section">
+          <div class="section-head">
+            <h2><ng-icon name="ionTimeOutline" /> 继续浏览</h2>
+            <a class="section-more" [routerLink]="['/history']">查看全部 →</a>
+          </div>
+          <div class="poster-rail">
+            @for (set of data.recentlyViewed; track set.relPath) {
+              <app-set-card class="rail-card" [item]="set" />
+            }
+          </div>
+        </section>
+      }
+
+      <!-- Favorites -->
+      @if (data.favoriteSets.length > 0) {
+        <section class="home-section">
+          <div class="section-head">
+            <h2><ng-icon name="ionHeart" class="text-rose" /> 收藏精选</h2>
+            <a class="section-more" [routerLink]="['/favorites']">全部收藏 →</a>
+          </div>
+          <div class="poster-rail">
+            @for (set of data.favoriteSets; track set.relPath) {
+              <app-set-card class="rail-card" [item]="set" />
+            }
+          </div>
+        </section>
+      }
+
+      <!-- Random Picks -->
+      @if (data.randomSets.length > 0) {
+        <section class="home-section">
+          <div class="section-head">
+            <h2><ng-icon name="ionSparklesOutline" class="text-indigo" /> 随机推荐</h2>
+            <div class="head-controls">
+              <button type="button" class="mini-btn" [disabled]="refreshingRandom()" (click)="refreshRandom()">
+                <ng-icon name="ionReloadOutline" /> {{ refreshingRandom() ? '抽取中...' : '换一批' }}
+              </button>
+              <a class="section-more" [routerLink]="['/discover']">更多随机 →</a>
+            </div>
+          </div>
+          <div class="poster-grid">
+            @for (set of data.randomSets; track set.relPath) {
+              <app-set-card [item]="set" />
+            }
+          </div>
+        </section>
+      }
+
+      <!-- Agencies Quick Wall -->
+      @if (visibleAgencies().length > 0) {
+        <section class="home-section">
+          <div class="section-head">
+            <h2><ng-icon name="ionLayersOutline" /> 机构墙（{{ totalVisibleAgencies() }}）</h2>
+            <div class="head-controls">
+              @if (totalVisibleAgencies() > 18) {
+                <button type="button" class="mini-btn" (click)="showAllAgencies.set(!showAllAgencies())">
+                  {{ showAllAgencies() ? '收起' : '展开全部 ' + totalVisibleAgencies() + ' 个机构' }}
+                </button>
+              }
+              <a class="section-more" [routerLink]="['/gallery', 'sets']">目录浏览 →</a>
+            </div>
+          </div>
+          <div class="agency-grid">
+            @for (agency of visibleAgencies(); track agency.relPath) {
+              <a class="agency-card" [routerLink]="['/gallery', agency.relPath]" [title]="agency.name">
+                <div class="agency-thumb">
+                  @if (agencyCoverUrl(agency); as url) {
+                    <img [src]="url" [alt]="agency.name" loading="lazy" decoding="async" />
+                  }
+                  <div class="agency-gradient"></div>
+                  @if (agency.pinned) {
+                    <span class="pin-badge"><ng-icon name="ionPin" /></span>
+                  }
+                  <div class="agency-meta">
+                    <div class="agency-title">{{ agency.name }}</div>
+                    <div class="agency-sub">
+                      @if (agency.setCount > 0) {
+                        <span>{{ agency.setCount }} 套</span>
+                      }
+                      @if (agency.photoCount > 0) {
+                        <span>{{ agency.photoCount.toLocaleString() }} 张</span>
+                      }
+                    </div>
+                  </div>
+                </div>
+              </a>
+            }
+          </div>
+        </section>
+      }
+
+      @if (data.stats.totalPhotos === 0) {
+        <div class="home-empty">
+          <p>图库尚未完成索引，请前往管理设置启动 Indexing 扫描。</p>
+          <a class="action-btn action-primary" [routerLink]="['/admin']">前往管理设置</a>
+        </div>
+      }
+    }
+  </div>
+</app-frame>

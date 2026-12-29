@@ -32,14 +32,13 @@ declare global {
 export class PublicRouter {
   public static route(app: Express): void {
     const setLocale = (req: Request, res: Response, next: NextFunction) => {
+      const langs = Config.Server.languages ?? [];
       let selectedLocale = req.locale;
       const langCookie = (req.cookies as Record<string, string | undefined> | undefined)?.[CookieNames.lang];
-      if (langCookie) {
-        if (
-          (Config.Server.languages ?? []).indexOf(langCookie) !== -1
-        ) {
-          selectedLocale = langCookie;
-        }
+      if (langCookie && langs.indexOf(langCookie) !== -1) {
+        selectedLocale = langCookie;
+      } else if (!langCookie && langs.indexOf('zh') !== -1) {
+        selectedLocale = 'zh';
       }
       res.cookie(CookieNames.lang, selectedLocale);
       req.localePath = selectedLocale;
@@ -159,8 +158,8 @@ export class PublicRouter {
         id: Config.Server.getAppUrl(),
         start_url: Config.Server.getAppUrl(),
         scope: Config.Server.getAppUrl(),
-        background_color: '#000000',
-        theme_color: '#000000',
+        background_color: '#0f1117',
+        theme_color: '#0f1117',
       });
     });
 
@@ -326,6 +325,10 @@ export class PublicRouter {
     app.get(
       [
         '/',
+        '/home',
+        '/discover',
+        '/favorites',
+        '/history',
         '/login',
         '/gallery{*rest}',
         '/share/:' + QueryParams.gallery.sharingKey_params,

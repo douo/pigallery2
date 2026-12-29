@@ -239,8 +239,151 @@ export class MetadataLoader {
     return metadata;
   }
 
+  /**
+   * Fast single-pass 64KB header parser for JPEG (dimensions + EXIF orientation) with image-size fallback.
+   * Avoids opening files 2-3 times and skips 4x XMP sidecar stat checks per photo on massive read-only HDD libraries.
+   */
+  private static parseJpegHeader(buf: Buffer, len: number): { width: number; height: number; orientation: number } | null {
+    if (len < 4 || buf[0] !== 0xff || buf[1] !== 0xd8) {
+      return null;
+    }
+    let pos = 2;
+    let width = 0;
+    let height = 0;
+    let orientation = 1;
+
+    while (pos + 4 <= len) {
+      if (buf[pos] !== 0xff) {
+        pos++;
+        continue;
+      }
+      while (pos < len && buf[pos] === 0xff) {
+        pos++;
+      }
+      if (pos >= len) {
+        break;
+      }
+      const marker = buf[pos++];
+      if (marker === 0xd9 || marker === 0xda) {
+        break;
+      }
+      if ((marker >= 0xd0 && marker <= 0xd8) || marker === 0x01) {
+        continue;
+      }
+      if (pos + 2 > len) {
+        break;
+      }
+      const segLen = buf.readUInt16BE(pos);
+      if (segLen < 2) {
+        break;
+      }
+      const segDataStart = pos + 2;
+      const segEnd = pos + segLen;
+
+      // APP1 Exif orientation
+      if (marker === 0xe1 && segDataStart + 14 <= len &&
+        buf.toString('ascii', segDataStart, segDataStart + 6) === 'Exif\0\0') {
+        const tiffStart = segDataStart + 6;
+        const endian = buf.toString('ascii', tiffStart, tiffStart + 2);
+        const be = endian === 'MM';
+        if (be || endian === 'II') {
+          const r16 = (o: number) => (be ? buf.readUInt16BE(o) : buf.readUInt16LE(o));
+          const r32 = (o: number) => (be ? buf.readUInt32BE(o) : buf.readUInt32LE(o));
+          const ifdOffset = tiffStart + r32(tiffStart + 4);
+          if (ifdOffset + 2 <= Math.min(len, segEnd)) {
+            const entries = r16(ifdOffset);
+            for (let i = 0; i < entries; i++) {
+              const entryOff = ifdOffset + 2 + i * 12;
+              if (entryOff + 12 > Math.min(len, segEnd)) {
+                break;
+              }
+              if (r16(entryOff) === 0x0112) {
+                orientation = r16(entryOff + 8);
+                break;
+              }
+            }
+          }
+        }
+      }
+
+      // SOF markers for dimensions
+      if (
+        (marker >= 0xc0 && marker <= 0xc3) ||
+        (marker >= 0xc5 && marker <= 0xc7) ||
+        (marker >= 0xc9 && marker <= 0xcb) ||
+        (marker >= 0xcd && marker <= 0xcf)
+      ) {
+        if (segDataStart + 5 <= len) {
+          height = buf.readUInt16BE(segDataStart + 1);
+          width = buf.readUInt16BE(segDataStart + 3);
+          break;
+        }
+      }
+
+      pos = segEnd;
+    }
+
+    if (width > 0 && height > 0) {
+      return {width, height, orientation};
+    }
+    return null;
+  }
+
+  private static async loadPhotoMetadataFast(fullPath: string): Promise<PhotoMetadata> {
+    const metadata: PhotoMetadata = {
+      size: {width: 0, height: 0},
+      creationDate: 0,
+      fileSize: 0,
+    };
+    let fh: fs.promises.FileHandle | null = null;
+    try {
+      fh = await fs.promises.open(fullPath, 'r');
+      const stat = await fh.stat();
+      metadata.fileSize = stat.size;
+      metadata.creationDate = stat.mtime.getTime() || 0;
+
+      const readSize = Math.min(65536, stat.size);
+      if (readSize > 0) {
+        const buf = Buffer.allocUnsafe(readSize);
+        const {bytesRead} = await fh.read(buf, 0, readSize, 0);
+        const jpeg = MetadataLoader.parseJpegHeader(buf, bytesRead);
+        if (jpeg) {
+          if (jpeg.orientation >= 5 && jpeg.orientation <= 8) {
+            metadata.size = {width: jpeg.height, height: jpeg.width};
+          } else {
+            metadata.size = {width: jpeg.width, height: jpeg.height};
+          }
+          return metadata;
+        }
+      }
+    } catch {
+      // fall through to image-size fallback
+    } finally {
+      await fh?.close().catch(() => undefined);
+    }
+
+    try {
+      const info = await imageSizeFromFile(fullPath);
+      let w = info.width || 0;
+      let h = info.height || 0;
+      if (info.orientation && info.orientation >= 5 && info.orientation <= 8) {
+        [w, h] = [h, w];
+      }
+      metadata.size = {width: w, height: h};
+    } catch {
+      metadata.size = {width: 0, height: 0};
+    }
+    if (!metadata.size.width || !metadata.size.height) {
+      Logger.warn(LOG_TAG, 'Cannot read photo, indexing it without size: ' + fullPath);
+    }
+    return metadata;
+  }
+
   @ExtensionDecorator(e => e.gallery.MetadataLoader.loadPhotoMetadata)
   public static async loadPhotoMetadata(fullPath: string): Promise<PhotoMetadata> {
+    if (Config.Indexing.fastPhotoScan === true) {
+      return await MetadataLoader.loadPhotoMetadataFast(fullPath);
+    }
     const metadata: PhotoMetadata = {
       size: {width: 0, height: 0},
       creationDate: 0,

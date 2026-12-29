@@ -1,4 +1,10 @@
 <div id="controllers-container">
+  @if (pageCounter(); as counter) {
+    <div [class.dim-controls]="controllersDimmed()" class="lightbox-page-counter">
+      {{ counter }}
+    </div>
+  }
+
   @if (topLeftTitle() || topLeftSubtitle()) {
     <div [class.dim-controls]="controllersDimmed()" class="controls-title controls-top-left-title"
       [class.controls-nodim]="lightboxService.captionAlwaysOn()"
@@ -35,6 +41,46 @@
             <app-extension-action-icon [svgIcon]="row.action.svgIcon" />
           </span>
         }
+      }
+
+      <!-- Quick photo favorite, rating, set cover & wheel mode -->
+      @if (isPhoto()) {
+        <button type="button" class="highlight control-button top-button"
+          [class.fav-active]="isPhotoFavorite()"
+          (mousedown)="$event.preventDefault()"
+          (click)="togglePhotoFavorite()"
+          title="收藏/取消收藏 (快捷键: H)" aria-label="收藏照片">
+          <ng-icon [name]="isPhotoFavorite() ? 'ionHeart' : 'ionHeartOutline'" />
+        </button>
+
+        <span class="lightbox-rating-bar d-none d-sm-inline-flex" title="评分 (快捷键: 1-5, 0清除)">
+          @for (star of ratingStars; track star) {
+            <button type="button" class="rating-star-btn"
+              [class.filled]="photoRating() >= star"
+              (mousedown)="$event.preventDefault()"
+              (click)="ratePhoto(star)"
+              [attr.aria-label]="star + '星'">
+              <ng-icon [name]="photoRating() >= star ? 'ionStar' : 'ionStarOutline'" />
+            </button>
+          }
+        </span>
+
+        <button type="button" class="highlight control-button top-button"
+          [class.cover-active]="isCurrentCover()"
+          (mousedown)="$event.preventDefault()"
+          (click)="setAsSetCover()"
+          title="设为本套封面（受缓存保护）" aria-label="设为本套封面">
+          <ng-icon [name]="isCurrentCover() ? 'ionBookmark' : 'ionBookmarkOutline'" />
+        </button>
+
+        <button type="button" class="highlight control-button top-button d-none d-md-inline-block"
+          [class.wheel-active]="userStateService.wheelNavigates()"
+          (mousedown)="$event.preventDefault()"
+          (click)="userStateService.toggleWheelMode()"
+          [title]="userStateService.wheelNavigates() ? '滚轮：翻页（点击切换缩放）' : '滚轮：缩放（点击切换翻页）'"
+          aria-label="切换滚轮模式">
+          <ng-icon name="ionSwapVerticalOutline" />
+        </button>
       }
 
       <!-- real buttons, for the keyboard (Tab) and screen readers; a mouse click doesn't focus them, so Space still plays a video -->
@@ -203,6 +249,7 @@
             (swipeLeft)="zoom() === 1 && nextPhoto.emit()"
             (swipeRight)="zoom() === 1 && previousPhoto.emit()"
             (swipeUp)="zoom() === 1 && closed.emit()"
+            (swipeDown)="zoom() === 1 && closed.emit()"
             (tap)="onTap($event)"
             (doubleTap)="doubleTap()"
             (pan)="pan($event)"

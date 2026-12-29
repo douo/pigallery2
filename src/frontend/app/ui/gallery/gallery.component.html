@@ -104,6 +104,39 @@
           </div>
         }
         <app-extension-gallery-sections position="abovePhotos" />
+        @if (showSetBar()) {
+          <div class="set-action-bar">
+            <div class="set-info">
+              <h1 class="set-title">{{ currentDirName() }}</h1>
+              <span class="set-meta">{{ media().length }} 张</span>
+              @if ((currentDirState()?.viewCount ?? 0) > 0) {
+                <span class="set-meta">· 已阅 {{ currentDirState()?.viewCount }} 次</span>
+              }
+            </div>
+            <div class="set-actions">
+              <button type="button" class="set-btn"
+                [class.fav-on]="currentDirState()?.favorite"
+                (click)="toggleCurrentSetFavorite()">
+                <ng-icon [name]="currentDirState()?.favorite ? 'ionHeart' : 'ionHeartOutline'" />
+                <span>{{ currentDirState()?.favorite ? '已收藏' : '收藏套图' }}</span>
+              </button>
+              <div class="set-stars" role="group" aria-label="套图评分">
+                @for (s of ratingStars; track s) {
+                  <button type="button" class="star-btn"
+                    [class.filled]="(currentDirState()?.rating ?? 0) >= s"
+                    (click)="rateCurrentSet(s)"
+                    [title]="s + '星'">
+                    <ng-icon [name]="(currentDirState()?.rating ?? 0) >= s ? 'ionStar' : 'ionStarOutline'" />
+                  </button>
+                }
+              </div>
+              <button type="button" class="set-btn set-btn-accent" (click)="jumpNextRandomSet()" title="随机跳转下一套">
+                <ng-icon name="ionDiceOutline" />
+                <span>随机一套</span>
+              </button>
+            </div>
+          </div>
+        }
         <app-gallery-grid [mediaGroups]="directoryContent()?.mediaGroups ?? []" />
       }
     </div>

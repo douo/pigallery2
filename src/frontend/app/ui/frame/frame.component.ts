@@ -12,13 +12,11 @@ import {Utils} from '../../../../common/Utils';
 import {PageHelper} from '../../model/page.helper';
 import {PageScrollService} from '../../model/page-scroll.service';
 import {BsDropdownDirective, BsDropdownMenuDirective, BsDropdownToggleDirective} from 'ngx-bootstrap/dropdown';
-import {LanguageComponent} from '../language/language.component';
 import {ThemeService} from '../../model/theme.service';
 import {DeviceHelper} from '../../model/device.helper';
 import {LoadingBarModule} from '@ngx-loading-bar/core';
 import {IconComponent} from '../../icon.component';
 import {GallerySearchComponent} from '../gallery/search/search.gallery.component';
-import {GalleryShareComponent} from '../gallery/share/share.gallery.component';
 import {NgIconComponent} from '@ng-icons/core';
 import {FormsModule} from '@angular/forms';
 import {GalleryService} from '../gallery/gallery.service';
@@ -26,8 +24,9 @@ import {UploaderService} from '../gallery/uploader/uploader.service';
 import {SearchQueryUtils} from '../../../../common/SearchQueryUtils';
 import {NavigationService} from '../../model/navigation.service';
 import {ExtensionService} from '../extension/extension.service';
-import {ActionIconComponent} from '../extension/action-icon/action-icon.component';
 import {IClientSVGIconConfig} from '../../../../common/entities/extension/IClientUIConfig';
+import {AgencyDrawerComponent} from './agency-drawer/agency-drawer.component';
+import {UserStateService} from '../../model/user-state.service';
 
 // a navbar link with its state
 export interface NavbarLinkItem {
@@ -53,14 +52,12 @@ export interface NavbarLinkItem {
     RouterLink,
     IconComponent,
     GallerySearchComponent,
-    GalleryShareComponent,
     NgIconComponent,
-    LanguageComponent,
     BsDropdownDirective,
     BsDropdownToggleDirective,
     BsDropdownMenuDirective,
     FormsModule,
-    ActionIconComponent
+    AgencyDrawerComponent
 ],
 })
 export class FrameComponent {
@@ -73,6 +70,8 @@ export class FrameComponent {
   themeService = inject(ThemeService);
   galleryService = inject(GalleryService);
   uploadService = inject(UploaderService);
+  userStateService = inject(UserStateService);
+  readonly currentUrl = this.navigationService.url;
 
   readonly showSearch = input(false);
   readonly showShare = input(false);
@@ -92,7 +91,6 @@ export class FrameComponent {
   readonly dropdownMenu = viewChild<ElementRef>('dropdownMenu');
   readonly navContainer = viewChild.required<ElementRef>('navContainer');
   readonly dropdown = viewChild<BsDropdownDirective>('dropdown');
-  readonly languageSelector = viewChild<LanguageComponent>('languageSelector');
   ThemeModes = ThemeModes;
   public readonly enableScrollUpButton: boolean;
   /* sticky top navbar */
@@ -204,7 +202,6 @@ export class FrameComponent {
 
       if (downDelay) { // scroll down
         this.dropdown()?.hide();
-        this.languageSelector()?.dropdown()?.hide();
       }
     }
 
@@ -246,6 +243,15 @@ export class FrameComponent {
 
   scrollUp(): void {
     PageHelper.ScrollY = 0;
+  }
+
+  isNavActive(prefix: string): boolean {
+    const url = this.currentUrl();
+    return url === prefix || url.startsWith(prefix + '/') || url.startsWith(prefix + '?');
+  }
+
+  jumpRandom(): void {
+    this.userStateService.jumpToRandomSet().catch(console.error);
   }
 
 }

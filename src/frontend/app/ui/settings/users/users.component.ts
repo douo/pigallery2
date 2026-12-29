@@ -8,6 +8,7 @@ import {Utils} from '../../../../../common/Utils';
 import {ErrorCodes, ErrorDTO, errorMessage, isErrorDTO} from '../../../../../common/entities/Error';
 import {UsersSettingsService} from './users.service';
 import {SettingsService} from '../settings.service';
+import {Config} from '../../../../../common/config/public/Config';
 
 import {FormsModule} from '@angular/forms';
 import {NgIconComponent} from '@ng-icons/core';
@@ -88,7 +89,9 @@ export class UsersComponent implements OnInit {
       .filter((r) => this.authService.isAuthorized(r.key))
       .sort((a, b) => a.key - b.key);
 
-    this.getUsersList();
+    if (Config.Users.authenticationRequired) {
+      this.getUsersList();
+    }
   }
 
   private canModifyUser(currentUser: UserDTO | null, user: UserDTO): boolean {

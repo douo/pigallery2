@@ -26,6 +26,8 @@ export interface ExtensionPackageJson {
  * The files of the extensions: the list of the repository, downloading and unpacking an extension, and removing it.
  * It knows nothing about loading: ExtensionManager unloads and loads around these steps.
  */
+const BLOCKED_EXTENSION_PATTERN = /smart[-_ ]?search|onnx|tensorflow|transformers|xenova/i;
+
 export class ExtensionInstaller {
   public readonly repository = new ExtensionRepository();
 
@@ -90,10 +92,16 @@ export class ExtensionInstaller {
    * @returns the id of the extension (its folder name, from the repository, not from the request) and the zip
    */
   public async download(repositoryId: string): Promise<{ id: string, zipPath: string }> {
+    if (BLOCKED_EXTENSION_PATTERN.test(repositoryId)) {
+      throw new Error(`Extension "${repositoryId}" is blocked on this non-AVX NAS build`);
+    }
     const extension = (await this.repository.getExtensionList())
       .find(ext => ext.id.toLowerCase() === repositoryId.toLowerCase());
     if (!extension) {
       throw new Error(`Extension with ID ${repositoryId} not found`);
+    }
+    if (BLOCKED_EXTENSION_PATTERN.test(extension.name) || BLOCKED_EXTENSION_PATTERN.test(extension.url ?? '')) {
+      throw new Error(`Extension "${extension.name}" is blocked on this non-AVX NAS build`);
     }
     if (!extension.zipUrl) {
       throw new Error(`Extension ${repositoryId} does not have a zip URL`);

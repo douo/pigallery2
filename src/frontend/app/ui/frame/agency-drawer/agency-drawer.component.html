@@ -1,0 +1,95 @@
+@if (userState.drawerOpen()) {
+  <div class="drawer-backdrop" (click)="close()"></div>
+}
+
+<aside class="agency-drawer" [class.open]="userState.drawerOpen()" aria-label="机构快速导航">
+  <div class="drawer-header">
+    <div class="drawer-title">
+      <ng-icon name="ionLayersOutline" />
+      <span>机构导航</span>
+      <span class="drawer-badge">{{ userState.visibleAgencies().length }}</span>
+    </div>
+    <button type="button" class="drawer-close-btn" (click)="close()" aria-label="关闭抽屉">
+      <ng-icon name="ionCloseOutline" />
+    </button>
+  </div>
+
+  <div class="drawer-search">
+    <ng-icon name="ionSearchOutline" class="search-ic" />
+    <input
+      type="search"
+      [ngModel]="query()"
+      (ngModelChange)="query.set($event)"
+      placeholder="搜索 87 机构 / 专题..."
+      class="drawer-search-input"
+    />
+  </div>
+
+  <div class="drawer-quick-links">
+    <a class="quick-pill" [routerLink]="['/gallery', 'sets']" (click)="close()">全部机构</a>
+    <a class="quick-pill" [routerLink]="['/gallery', '']" (click)="close()">根目录</a>
+    <button type="button" class="quick-pill quick-pill-accent" (click)="close(); userState.jumpToRandomSet()">
+      <ng-icon name="ionDiceOutline" /> 随手一套
+    </button>
+  </div>
+
+  <div class="drawer-list">
+    @if (!userState.agenciesLoaded()) {
+      <div class="drawer-empty">正在加载机构目录...</div>
+    } @else {
+      @if (pinnedAgencies().length > 0) {
+        <div class="section-label">置顶机构</div>
+        @for (agency of pinnedAgencies(); track agency.relPath) {
+          <a class="agency-row" [class.active]="isActive(agency)" [routerLink]="['/gallery', agency.relPath]" (click)="close()">
+            <span class="agency-name" [title]="agency.name">{{ agency.name }}</span>
+            <span class="agency-count">{{ agency.setCount > 0 ? agency.setCount + '套' : agency.photoCount + 'P' }}</span>
+            <span class="row-actions">
+              <button type="button" class="icon-btn" (click)="randomInAgency($event, agency)" title="随机抽一套">
+                <ng-icon name="ionDiceOutline" />
+              </button>
+              <button type="button" class="icon-btn active-pin" (click)="togglePin($event, agency)" title="取消置顶">
+                <ng-icon name="ionPin" />
+              </button>
+            </span>
+          </a>
+        }
+      }
+
+      <div class="section-label">全部机构（{{ regularAgencies().length }}）</div>
+      @for (agency of regularAgencies(); track agency.relPath) {
+        <a class="agency-row" [class.active]="isActive(agency)" [routerLink]="['/gallery', agency.relPath]" (click)="close()">
+          <span class="agency-name" [title]="agency.name">{{ agency.name }}</span>
+          <span class="agency-count">{{ agency.setCount > 0 ? agency.setCount + '套' : agency.photoCount + 'P' }}</span>
+          <span class="row-actions">
+            <button type="button" class="icon-btn" (click)="randomInAgency($event, agency)" title="随机抽一套">
+              <ng-icon name="ionDiceOutline" />
+            </button>
+            <button type="button" class="icon-btn" (click)="togglePin($event, agency)" title="置顶机构">
+              <ng-icon name="ionPinOutline" />
+            </button>
+            <button type="button" class="icon-btn" (click)="toggleHide($event, agency)" title="跳过/隐藏此机构">
+              <ng-icon name="ionEyeOffOutline" />
+            </button>
+          </span>
+        </a>
+      }
+
+      @if (hiddenList().length > 0) {
+        <button type="button" class="hidden-toggle" (click)="showHidden.set(!showHidden())">
+          <span>已隐藏机构（{{ hiddenList().length }}）</span>
+          <ng-icon [name]="showHidden() ? 'ionChevronUpOutline' : 'ionChevronDownOutline'" />
+        </button>
+        @if (showHidden()) {
+          @for (agency of hiddenList(); track agency.relPath) {
+            <a class="agency-row hidden-row" [routerLink]="['/gallery', agency.relPath]" (click)="close()">
+              <span class="agency-name">{{ agency.name }}</span>
+              <button type="button" class="icon-btn always-show" (click)="toggleHide($event, agency)" title="恢复显示">
+                <ng-icon name="ionEyeOutline" />
+              </button>
+            </a>
+          }
+        }
+      }
+    }
+  </div>
+</aside>

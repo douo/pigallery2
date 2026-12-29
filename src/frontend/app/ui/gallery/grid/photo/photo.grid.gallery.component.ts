@@ -23,6 +23,7 @@ import {MediaContentComponent} from '../../../extension/media-content/media-cont
 import {SearchQueryUtils} from '../../../../../../common/SearchQueryUtils';
 import {QueryService} from '../../../../model/query.service';
 import {ScrollRestorationService} from '../../../../model/scroll-restoration.service';
+import {UserStateService} from '../../../../model/user-state.service';
 
 @Component({
   selector: 'app-gallery-grid-photo',
@@ -46,6 +47,7 @@ export class GalleryPhotoComponent implements IRenderable, OnInit, OnDestroy {
   private elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
   private queryService = inject(QueryService);
   private scrollRestoration = inject(ScrollRestorationService);
+  private userStateService = inject(UserStateService);
 
   readonly gridMedia = input.required<GridMedia>();
   // the grid rendered this photo already (e.g. it was scrolled out and back): it shows up at once, without fading in again
@@ -70,6 +72,13 @@ export class GalleryPhotoComponent implements IRenderable, OnInit, OnDestroy {
   readonly isVideo = computed((): boolean => this.gridMedia().isVideo());
   readonly isLivePhoto = computed((): boolean => this.gridMedia().isLivePhoto());
   readonly hasPositionData = computed((): boolean => this.gridMedia().hasPositionData());
+  readonly mediaRelPath = computed((): string => {
+    const m = this.gridMedia().media;
+    return UserStateService.mediaPathToRel(m.directory.path, m.directory.name, m.name);
+  });
+  readonly mediaState = computed(() => this.userStateService.mediaStates().get(this.mediaRelPath()));
+  readonly isFavorite = computed((): boolean => this.mediaState()?.favorite === true);
+  readonly rating = computed((): number => this.mediaState()?.rating ?? 0);
 
   readonly title = computed((): string => {
     if (Config.Gallery.captionFirstNaming === false) {
@@ -179,7 +188,7 @@ export class GalleryPhotoComponent implements IRenderable, OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    this.thumbnail.destroy();
+    this.thumbnail?.destroy();
 
     if (this.animationTimer != null) {
       clearTimeout(this.animationTimer);
@@ -229,6 +238,12 @@ export class GalleryPhotoComponent implements IRenderable, OnInit, OnDestroy {
     event.stopPropagation();
     event.preventDefault();
     this.extensionActionService.click(action, this.gridMedia().media).catch(console.error);
+  }
+
+  onToggleFavorite(event: Event): void {
+    event.stopPropagation();
+    event.preventDefault();
+    this.userStateService.toggleMediaFavorite(this.mediaRelPath()).catch(console.error);
   }
 
   // the position of the tile in the page; also while its thumbnail is loading (no <img> yet)

@@ -10,6 +10,7 @@ export class AdminRouter {
     this.addGetStatistic(app);
     this.addGetDuplicates(app);
     this.addJobs(app);
+    this.addCache(app);
     this.addMessengers(app);
     this.addReleaseNotes(app);
   }
@@ -48,6 +49,23 @@ export class AdminRouter {
         AuthenticationMWs.authorise(UserRoles.Admin),
         AdminMWs.getDuplicates,
         RenderingMWs.renderResult
+    );
+  }
+
+  private static addCache(app: Express): void {
+    app.get(
+      Config.Server.apiPath + '/admin/cache/stats',
+      AuthenticationMWs.authenticate,
+      AuthenticationMWs.authorise(UserRoles.Admin),
+      AdminMWs.getCacheStats,
+      RenderingMWs.renderResult
+    );
+    app.post(
+      Config.Server.apiPath + '/admin/cache/evict',
+      AuthenticationMWs.authenticate,
+      AuthenticationMWs.authorise(UserRoles.Admin),
+      AdminMWs.evictCache,
+      RenderingMWs.renderResult
     );
   }
 

@@ -191,6 +191,7 @@ export class DiskManager {
     }
     const list = await fsp.readdir(absoluteDirectoryName);
     let count = 0;
+    const fastPhotoBatch: { file: string; fullFilePath: string }[] = [];
 
     for (const file of list) {
       count++;
@@ -247,6 +248,11 @@ export class DiskManager {
       } else if (PhotoProcessing.isPhoto(fullFilePath)) {
         try {
           if (settings.noPhoto === true) {
+            continue;
+          }
+
+          if (Config.Indexing.fastPhotoScan === true && !settings.coverOnly && settings.noMetadata !== true) {
+            fastPhotoBatch.push({file, fullFilePath});
             continue;
           }
 
@@ -336,6 +342,50 @@ export class DiskManager {
             String(e)
           );
         }
+      }
+    }
+
+    if (fastPhotoBatch.length > 0) {
+      const results: (PhotoDTO | null)[] = new Array(fastPhotoBatch.length).fill(null);
+      const concurrency = 6;
+      let nextIdx = 0;
+      const runWorker = async (): Promise<void> => {
+        while (nextIdx < fastPhotoBatch.length) {
+          const i = nextIdx++;
+          const item = fastPhotoBatch[i];
+          try {
+            const metadata = await MetadataLoader.loadPhotoMetadata(item.fullFilePath);
+            const scannedPhoto: Omit<PhotoDTO, 'id'> = {
+              name: item.file,
+              directory: UNSET,
+              metadata,
+            };
+            results[i] = scannedPhoto as PhotoDTO;
+          } catch (e) {
+            Logger.warn(LOG_TAG, 'Media loading error, skipping: ' + item.fullFilePath + ', reason: ' + String(e));
+          }
+        }
+      };
+      const workers: Promise<void>[] = [];
+      for (let w = 0; w < Math.min(concurrency, fastPhotoBatch.length); w++) {
+        workers.push(runWorker());
+      }
+      await Promise.all(workers);
+
+      for (const photo of results) {
+        if (!photo) {
+          continue;
+        }
+        if (!cache.cover) {
+          cache.cover = {
+            ...Utils.clone(photo),
+            directory: {
+              path: directory.path,
+              name: directory.name,
+            }
+          };
+        }
+        directory.media.push(photo);
       }
     }
 

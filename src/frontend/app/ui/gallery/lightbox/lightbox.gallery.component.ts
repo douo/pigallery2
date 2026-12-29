@@ -145,9 +145,23 @@ export class GalleryLightboxComponent implements OnDestroy {
     // the last photo with loop on: next starts over from the first one
     nextLoops: this.hasNext() && this.activeIndex() === (this.media()?.length ?? 0) - 1
   }));
-  // only used to preload the next photo, that is sized to the window: it does not need the grid's tile
+  // only used to preload adjacent photos (+1, +2, -1)
+  readonly totalCount = computed((): number => this.media()?.length ?? 0);
   readonly nextGridMedia = computed((): GridMedia | null => {
     const media = this.nextMedia();
+    return media ? this.createGridMedia(media) : null;
+  });
+  readonly next2GridMedia = computed((): GridMedia | null => {
+    const media = this.media();
+    const idx = this.activeIndex();
+    if (!media || idx === -1 || media.length < 3) {
+      return null;
+    }
+    const target = idx + 2 < media.length ? media[idx + 2] : (this.lightboxService.loopSlideshow() ? media[(idx + 2) % media.length] : null);
+    return target ? this.createGridMedia(target) : null;
+  });
+  readonly prevGridMedia = computed((): GridMedia | null => {
+    const media = this.prevMedia();
     return media ? this.createGridMedia(media) : null;
   });
   readonly videoTranscodingNeeded = computed((): boolean => !!this.activePhoto()?.isVideoTranscodingNeeded());

@@ -109,17 +109,17 @@
           </nav>
         </div>
         <div class="col-md">
+          <div class="card mb-3">
+            <div class="card-body">
+              <app-settings-gallery-statistic />
+            </div>
+          </div>
           @for (cp of configPaths; track cp) {
             <app-settings-template
               #setting
               #tmpl
               [ConfigPath]="cp"
               [hidden]="!tmpl.HasAvailableSettings">
-              @if (cp==='Indexing') {
-                <br/>
-                <hr class="mt-2"/>
-                <app-settings-gallery-statistic />
-              }
               @if (cp==='Users') {
                 <app-settings-users />
               }

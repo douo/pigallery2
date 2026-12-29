@@ -1,74 +1,169 @@
 :host {
   display: block;
-  --bs-border-radius: var(--item-radius);
-  transition: scale var(--transition-duration) var(--transition-easing);
 }
 
-:host:hover {
-  scale: var(--item-hover-scale);
-}
-
-a {
+.poster-card {
+  display: block;
   position: relative;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--stash-surface, #181b22);
+  border: 1px solid var(--stash-border, #262b36);
+  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 0.2s ease,
+    box-shadow 0.22s ease;
+  text-decoration: none;
+  color: var(--stash-text, #edf0f7);
 }
 
-.photo-container {
-  border: var(--item-border);
-  aspect-ratio: 1;
-  background-color: var(--item-background);
+.poster-card:hover {
+  border-color: var(--stash-border-hover, #47526c);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
 }
 
+.poster-media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  background: var(--stash-elevated, #1c202a);
+}
+
+.poster-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 15%;
+  display: block;
+  transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.poster-card:hover .poster-img {
+  transform: scale(1.04);
+}
+
+.poster-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(145deg, #171a22 0%, #1f2430 100%);
+}
 
 .no-image {
   display: block;
-  color: var(--bs-secondary-color);
-  width: 100px;
-  top: calc(50%);
-  left: calc(50%);
-  transform: translate(-50%, -50%);
-  position: relative;
+  width: 48px;
+  height: 48px;
+  opacity: 0.22;
+  color: var(--stash-muted, #8b95a8);
 }
 
-.photo {
-  width: 100%;
-  height: 100%;
-  background-size: cover;
-  background-position: center;
-  transition: scale var(--transition-duration) var(--transition-easing);
-}
-
-a:hover .photo {
-  scale: var(--item-hover-image-scale);
-}
-
-.button {
-  display: block;
-  border: 0;
-  padding: 0;
-  text-align: left;
-
-}
-
-.info {
-  background: var(--overlay-background);
-  color: var(--overlay-color);
-  text-shadow: var(--overlay-text-shadow);
-  font-size: var(--overlay-font-size);
+.badges-tl {
   position: absolute;
-  bottom: 0;
-  left: 0;
-  padding: 5px;
-  width: 100%;
+  top: 7px;
+  left: 7px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  z-index: 2;
+  pointer-events: none;
 }
 
-a:hover .info {
-  background: var(--overlay-hover-background);
+.badges-tr {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  z-index: 3;
 }
 
-a:hover .photo-container {
-  border-color: var(--item-hover-border-color);
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.3;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  background: rgba(12, 14, 20, 0.72);
+  color: #e2e8f0;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.pill-viewed {
+  color: #34d399;
+  padding: 2px 5px;
+}
+
+.pill-rating {
+  color: #fbbf24;
+}
+
+.fav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(12, 14, 20, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #cbd5e1;
+  font-size: 0.92rem;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.18s ease, transform 0.16s ease, background 0.16s ease, color 0.16s ease;
+}
+
+.poster-card:hover .fav-btn,
+.poster-card:focus-within .fav-btn,
+.fav-btn.is-fav {
+  opacity: 1;
+}
+
+.fav-btn:hover {
+  transform: scale(1.1);
+  background: rgba(15, 17, 23, 0.92);
+  color: #f43f5e;
+}
+
+.fav-btn.is-fav {
+  color: #f43f5e;
+  border-color: rgba(244, 63, 94, 0.45);
+  background: rgba(244, 63, 94, 0.2);
+}
+
+@media (hover: none) {
+  .fav-btn {
+    opacity: 0.85;
+  }
+}
+
+.poster-overlay {
+  position: absolute;
+  inset: auto 0 0 0;
+  padding: 28px 10px 9px;
+  background: linear-gradient(180deg, rgba(10, 12, 18, 0) 0%, rgba(10, 12, 18, 0.72) 52%, rgba(10, 12, 18, 0.94) 100%);
+  pointer-events: none;
 }
 
 .directory-name {
-  white-space: normal;
+  font-size: 0.82rem;
+  font-weight: 500;
+  line-height: 1.35;
+  color: #f1f5f9;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
 }

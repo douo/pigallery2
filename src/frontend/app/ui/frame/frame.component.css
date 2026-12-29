@@ -1,9 +1,8 @@
 .navbar-container {
   z-index: 1040;
-  margin-bottom: 20px;
+  margin-bottom: 0;
   position: absolute;
   width: 100%;
-  box-shadow: 0 0.125rem 0.25rem rgb(0 0 0 / 30%)
 }
 
 .auto-hide-navbar {
@@ -16,101 +15,220 @@
   position: relative;
   transform: translateY(0);
   transition: transform 0s;
-  box-shadow: none;
 }
 
 .hide-navbar {
   transform: translateY(-100%);
-
 }
 
 .animate-navbar {
-  transition: transform 0.3s ease-in-out;
+  transition: transform 0.24s ease-in-out;
 }
 
-/* the right side takes the room the tabs leave; with many tabs, those with a custom name get shorter */
-.navbar-collapse, .navbar-tabs, .navbar-tabs .nav-item:has(.custom-name) {
+.stash-navbar {
+  min-height: 52px;
+  padding: 6px 12px;
+  background: rgba(15, 17, 23, 0.88);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--stash-border, #262b36);
+}
+
+.stash-nav-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0;
+}
+
+.nav-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   min-width: 0;
 }
 
-.navbar-right {
-  flex: 1 1 0;
+.stash-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 4px;
+  margin-right: 4px;
+  color: var(--stash-text, #edf0f7);
+  font-size: 0.96rem;
+  letter-spacing: -0.01em;
 }
 
-.custom-name {
-  max-width: 12rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.stash-brand:hover {
+  color: #fff;
+}
+
+.brand-svg {
+  color: #818cf8;
+}
+
+.stash-nav-links {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.stash-nav-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 8px;
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: var(--stash-muted, #94a3b8);
+  text-decoration: none;
+  transition: background 0.15s ease, color 0.15s ease;
   white-space: nowrap;
 }
 
-a.dropdown-item.custom-name {
-  max-width: 80vw;
+.stash-nav-pill:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--stash-text, #edf0f7);
 }
 
-.divider-vertical:first-child {
+.stash-nav-pill.active {
+  background: rgba(99, 102, 241, 0.2);
+  color: #e0e7ff;
+}
+
+.nav-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex-shrink: 1;
+}
+
+.nav-search-wrap {
+  width: clamp(120px, 20vw, 280px);
+  min-width: 0;
+}
+
+.nav-icon-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--stash-border, #262b36);
+  background: var(--stash-surface, #181b22);
+  color: var(--stash-text, #edf0f7);
+  font-size: 0.84rem;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.nav-icon-btn:hover {
+  background: var(--stash-elevated, #222734);
+  border-color: var(--stash-border-hover, #47526c);
+  color: #fff;
+}
+
+.nav-icon-btn.dropdown-toggle::after {
   display: none;
 }
 
-.navbar .divider-vertical {
-  margin: 5px 10px;
-  border-left: 1px solid rgba(255, 255, 255, 0.5);
+.random-jump-btn {
+  border-color: rgba(99, 102, 241, 0.45);
+  background: rgba(99, 102, 241, 0.16);
+  color: #c7d2fe;
 }
 
-.navbar-inverse .divider-vertical {
-  border-right-color: #5d5d5d;
-  border-left-color: #3d3d3d;
+.random-jump-btn:hover {
+  background: rgba(99, 102, 241, 0.28);
+  color: #fff;
 }
 
-.navbar-badge {
-  border-radius: 1rem !important;
-  margin-left: -10px;
+.nav-dot {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #f59e0b;
 }
 
-
-a.dropdown-item, button.dropdown-item, div.dropdown-item {
-  padding: 0.3rem 1.0rem 0.3rem 0.8rem;
+.stash-dropdown {
+  background: var(--stash-surface, #181b22);
+  border: 1px solid var(--stash-border, #262b36);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  border-radius: 10px;
+  padding: 6px;
 }
 
-/* the Tools submenu sticks out of the menu on the right, so its edge does not line up with the menu's */
-.tools-menu {
-  margin-right: -1rem;
+.stash-dropdown .dropdown-item {
+  border-radius: 6px;
+  padding: 7px 10px;
+  color: var(--stash-text, #edf0f7);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
 }
 
-a.dropdown-item ng-icon, button.dropdown-item ng-icon, div.dropdown-item ng-icon, a.dropdown-item app-extension-action-icon {
-  margin-right: 0.5rem;
-}
-
-/* the same size and place as an ng-icon */
-a.dropdown-item app-extension-action-icon {
-  font-size: 1.15em;
-  vertical-align: text-top;
-}
-
-ng-icon {
-  vertical-align: text-top;
-}
-
-.btn-scroll-up ng-icon {
-  font-size: x-large;
-  margin: -0.2em;
-}
-
-
-a.dropdown-item span.badge, button.dropdown-item span.badge {
-  margin-left: -0.8rem;
+.stash-dropdown .dropdown-item:hover {
+  background: rgba(255, 255, 255, 0.07);
 }
 
 .btn-scroll-up {
   position: fixed;
-  width: 3em;
-  height: 3em;
-  right: -3em;
-  bottom: calc(3em + env(safe-area-inset-bottom));
-  transition: 0.3s right;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  right: -56px;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  transition: right 0.25s ease;
   z-index: 999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(24, 27, 34, 0.9);
+  border: 1px solid var(--stash-border-hover, #3b4458);
+  color: #edf0f7;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
 }
 
 .show-btn-scroll-up {
-  right: calc(1em + env(safe-area-inset-right));
+  right: calc(16px + env(safe-area-inset-right));
+}
+
+@media (max-width: 640px) {
+  .stash-navbar {
+    padding: 5px 8px;
+  }
+  .stash-nav-inner {
+    gap: 6px;
+  }
+  .nav-right {
+    flex: 1 1 auto;
+    justify-content: flex-end;
+  }
+  .nav-search-wrap {
+    flex: 1 1 120px;
+    width: auto;
+    max-width: 210px;
+  }
+  .nav-search-wrap ::ng-deep .dropdown-toggle {
+    display: none;
+  }
+  .nav-icon-btn {
+    padding: 0 8px;
+    height: 32px;
+  }
 }

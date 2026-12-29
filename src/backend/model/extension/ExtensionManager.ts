@@ -33,6 +33,8 @@ interface LoadedExtension {
  * Loads and unloads the extensions. An extension's id is its folder name: also its config key
  * (Config.Extensions.extensions) and the first segment of its urls (`<apiPath>/extension/<id>/`).
  */
+const BLOCKED_EXTENSION_PATTERN = /smart[-_ ]?search|onnx|tensorflow|transformers|xenova/i;
+
 export class ExtensionManager implements IObjectManager {
 
   public readonly installer = new ExtensionInstaller();
@@ -206,6 +208,10 @@ export class ExtensionManager implements IObjectManager {
    */
   private async load(id: string): Promise<void> {
     await this.unload(id);
+    if (BLOCKED_EXTENSION_PATTERN.test(id)) {
+      Logger.warn(LOG_TAG, `Blocked unsafe AI/AVX extension "${id}" from loading on J1900 build.`);
+      return;
+    }
     const extConf = Config.Extensions.extensions[id] as ServerExtensionsEntryConfig | undefined;
     if (!extConf) {
       Logger.silly(LOG_TAG, `Skipping ${id} initiation. Extension config is missing.`);
@@ -235,6 +241,11 @@ export class ExtensionManager implements IObjectManager {
     let name = id;
     if (fs.existsSync(packageJsonPath)) {
       const pkg = require(packageJsonPath) as ExtensionPackageJson;
+      const depKeys = Object.keys(pkg.dependencies ?? {});
+      if (BLOCKED_EXTENSION_PATTERN.test(pkg.name ?? '') || depKeys.some(d => BLOCKED_EXTENSION_PATTERN.test(d))) {
+        Logger.warn(LOG_TAG, `Blocked extension "${id}" due to disallowed AI/AVX dependency.`);
+        return;
+      }
       if (ExtensionInstaller.hasDependencies(extPath, pkg)) {
         Logger.debug(LOG_TAG, `The dependencies of ${id} are installed. Skipping "npm install".`);
       } else {

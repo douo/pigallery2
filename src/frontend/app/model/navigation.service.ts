@@ -97,30 +97,7 @@ export class NavigationService {
     if (this.shareService.isSharing()) {
       return this.router.navigate(['/share', this.shareService.getSharingKey()]);
     } else {
-      const link = await this.getStartLink();
-      if (link) {
-        switch (link.type) {
-          case NavigationLinkTypes.extensionPage:
-            return this.router.navigate(['/ext', link.extensionId, link.extensionPageId]);
-          case NavigationLinkTypes.gallery:
-            return this.router.navigate(['gallery', '']);
-          case NavigationLinkTypes.albums:
-            return this.router.navigate(['albums']);
-          case NavigationLinkTypes.faces:
-            return this.router.navigate(['faces']);
-          case NavigationLinkTypes.search:
-            // a search link without a query has nowhere to go, fall back to the gallery
-            if (link.SearchQuery) {
-              return this.router.navigate(['search', SearchQueryUtils.urlify(link.SearchQuery)]);
-            }
-            console.error('First navbar link is a search without a query, falling back to the gallery.');
-            break;
-          default:
-            console.error('nowhere to navigate.');
-        }
-      }
-
-      return this.router.navigate(['gallery', '']);
+      return this.router.navigate(['/home']);
     }
   }
 

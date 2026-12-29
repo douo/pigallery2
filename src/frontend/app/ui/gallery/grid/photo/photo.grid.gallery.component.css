@@ -227,3 +227,59 @@ a {
 .info a:hover {
   text-decoration: underline;
 }
+
+.tile-fav-btn {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 12;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(15, 17, 23, 0.72);
+  backdrop-filter: blur(6px);
+  color: #cbd5e1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.9rem;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.16s ease, transform 0.16s ease, color 0.16s ease, background 0.16s ease;
+}
+
+.photo-container:hover .tile-fav-btn,
+.photo-container:focus-within .tile-fav-btn,
+.tile-fav-btn.is-fav {
+  opacity: 1;
+}
+
+.tile-fav-btn:hover {
+  transform: scale(1.1);
+  color: #f43f5e;
+  background: rgba(15, 17, 23, 0.92);
+}
+
+.tile-fav-btn.is-fav {
+  color: #f43f5e;
+  border-color: rgba(244, 63, 94, 0.45);
+  background: rgba(244, 63, 94, 0.22);
+}
+
+.tile-rating-badge {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  z-index: 11;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(15, 17, 23, 0.76);
+  color: #fbbf24;
+  font-size: 0.72rem;
+  font-weight: 600;
+  pointer-events: none;
+}

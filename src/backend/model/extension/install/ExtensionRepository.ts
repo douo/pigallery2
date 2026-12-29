@@ -74,8 +74,13 @@ export class ExtensionRepository {
   }
 
   public async fetchList(): Promise<ExtensionListItem[]> {
+    if (!Config.Extensions.repositoryUrl || Config.Extensions.repositoryUrl.trim() === '') {
+      this.extensionsList = [];
+      this.lastUpdate = Date.now();
+      return [];
+    }
     const res = await (await fetch(Config.Extensions.repositoryUrl)).text();
-    this.extensionsList = this.repoMD(res);
+    this.extensionsList = this.repoMD(res).filter(ext => !/smart[-_ ]?search/i.test(ext.id + ' ' + ext.name + ' ' + (ext.url ?? '')));
     this.lastUpdate = new Date().getTime();
     return this.extensionsList;
   }

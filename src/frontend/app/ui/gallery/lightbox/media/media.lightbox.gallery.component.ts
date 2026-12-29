@@ -22,6 +22,8 @@ export class GalleryLightboxMediaComponent {
 
   readonly gridMedia = input<GridMedia | null>(null);
   readonly nextGridMedia = input<GridMedia | null>(null);
+  readonly next2GridMedia = input<GridMedia | null>(null);
+  readonly prevGridMedia = input<GridMedia | null>(null);
   readonly loadMedia = input(false); // prevents loading media
   readonly windowAspect = input(1);
   readonly zoom = input(1);
@@ -134,6 +136,7 @@ export class GalleryLightboxMediaComponent {
   // the next media whose preload started and finished; the slideshow waits for it
   private preloadingNext: GridMedia | null = null;
   private preloadedNext: GridMedia | null = null;
+  private preloadedUrls = new Set<string>();
 
   public isRenderedMediaLoaded(): boolean {
     const gridMedia = this.gridMedia();
@@ -316,42 +319,62 @@ export class GalleryLightboxMediaComponent {
   }
 
   /**
-   * Loads next photo to faster show it on navigation.
-   * Called after the current photo is loaded
-   * @private
+   * Preloads +1, +2, and -1 photos for instantaneous keyboard/swipe flipping.
    */
   private loadNextPhoto(): void {
     const nextGridMedia = this.nextGridMedia();
-    if (!nextGridMedia || !this.loadMedia()) {
+    if (!this.loadMedia()) {
       return;
     }
-    // Videos do not support preloading
-    if (!nextGridMedia.isPhoto()) {
-      return;
-    }
-    this.preloadingNext = nextGridMedia;
-    // a new image for each preload, so an older one can't mark this one loaded
-    const image = new Image();
-    const done = (): void => {
-      if (this.preloadingNext === nextGridMedia) {
-        this.preloadedNext = nextGridMedia;
+    const preloadBg = (gm: GridMedia | null): void => {
+      if (!gm || !gm.isPhoto()) {
+        return;
       }
+      const src = this.getUnzoomedPhoto(gm).src;
+      if (this.preloadedUrls.has(src)) {
+        return;
+      }
+      if (this.preloadedUrls.size > 40) {
+        this.preloadedUrls.clear();
+      }
+      this.preloadedUrls.add(src);
+      const img = new Image();
+      img.src = src;
     };
-    image.onload = done;
-    image.onerror = (): void => {
-      console.error('Cant preload:' + image.src);
-      done();
-    };
-    image.src = this.getUnzoomedPhoto(nextGridMedia).src;
-    if (image.complete) {
-      done();
+
+    if (nextGridMedia && nextGridMedia.isPhoto()) {
+      this.preloadingNext = nextGridMedia;
+      const image = new Image();
+      const done = (): void => {
+        if (this.preloadingNext === nextGridMedia) {
+          this.preloadedNext = nextGridMedia;
+        }
+        // After +1 finishes, warm +2 and -1 in background
+        preloadBg(this.next2GridMedia());
+        preloadBg(this.prevGridMedia());
+      };
+      image.onload = done;
+      image.onerror = (): void => {
+        console.error('Cant preload:' + image.src);
+        done();
+      };
+      image.src = this.getUnzoomedPhoto(nextGridMedia).src;
+      if (image.complete) {
+        done();
+      }
+    } else {
+      preloadBg(this.prevGridMedia());
     }
   }
 
   /**
-   * The photo to show (and to preload) without zoom: the best fitting preview, or the original if that is too small.
+   * The photo to show (and to preload) without zoom: always original when alwaysLoadOriginal is set,
+   * otherwise the best fitting preview or original if too small.
    */
   private getUnzoomedPhoto(gridMedia: GridMedia): { src: string, isBestFit: boolean } {
+    if (Config.Gallery.Lightbox.alwaysLoadOriginal === true) {
+      return {src: gridMedia.getOriginalMediaPath(), isBestFit: false};
+    }
     if (this.isPreviewAdequateForLightbox(gridMedia)) {
       return {src: gridMedia.getBestSizedMediaPath(window.innerWidth, window.innerHeight), isBestFit: true};
     }

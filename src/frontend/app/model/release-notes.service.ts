@@ -1,4 +1,4 @@
-import {Injectable, computed, effect, inject, resource, signal, untracked} from '@angular/core';
+import {Injectable, computed, inject, resource, signal} from '@angular/core';
 import {NetworkService} from './network/network.service';
 import {AuthenticationService} from './network/authentication.service';
 import {ReleaseNotesDTO} from '../../../common/entities/ReleaseNotesDTO';
@@ -38,14 +38,9 @@ export class ReleaseNotesService {
   private autoOpened = false;
 
   constructor() {
-    effect(() => {
-      const notes = this.notes();
-      if (!notes || this.autoOpened || !ReleaseNotesService.isUnseen(notes)) {
-        return;
-      }
-      this.autoOpened = true;
-      untracked(() => this.isOpen.set(true));
-    });
+    // Auto-opening upstream PiGallery2 release notes is suppressed in the custom LAN build;
+    // admins can still inspect build info and release notes manually from /about.
+    void this.autoOpened;
   }
 
   /**

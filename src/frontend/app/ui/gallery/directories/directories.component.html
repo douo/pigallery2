@@ -1,4 +1,78 @@
-@for (directory of directories(); track directory.path + directory.name) {
-  <app-gallery-directory [directory]="directory"
-  [coverSize]="coverSize()" />
+@if (showToolbar()) {
+  <div class="dir-toolbar">
+    <div class="dir-search-box">
+      <ng-icon name="ionSearchOutline" class="search-icon" />
+      <input
+        type="search"
+        class="dir-search-input"
+        [ngModel]="filterText()"
+        (ngModelChange)="filterText.set($event)"
+        [placeholder]="'筛选当前目录（共 ' + directories().length + ' 项）...'"
+        aria-label="筛选当前目录"
+      />
+      @if (filterText()) {
+        <button type="button" class="clear-btn" (click)="filterText.set('')" title="清除">
+          <ng-icon name="ionCloseOutline" />
+        </button>
+      }
+    </div>
+
+    <div class="dir-chips" role="group" aria-label="状态筛选">
+      <button type="button" class="chip" [class.active]="filterMode() === 'all'" (click)="setFilterMode('all')">
+        全部 <span class="chip-count">{{ directories().length }}</span>
+      </button>
+      <button type="button" class="chip chip-fav" [class.active]="filterMode() === 'favorite'" (click)="setFilterMode('favorite')">
+        <ng-icon name="ionHeart" /> 收藏
+      </button>
+      <button type="button" class="chip" [class.active]="filterMode() === 'unviewed'" (click)="setFilterMode('unviewed')">
+        <ng-icon name="ionSparklesOutline" /> 未阅
+      </button>
+      <button type="button" class="chip chip-star" [class.active]="filterMode() === 'rated'" (click)="setFilterMode('rated')">
+        <ng-icon name="ionStar" /> 高分
+      </button>
+      <button type="button" class="chip" [class.active]="filterMode() === 'viewed'" (click)="setFilterMode('viewed')">
+        <ng-icon name="ionCheckmarkDoneOutline" /> 已阅
+      </button>
+    </div>
+
+    <div class="dir-sort-group">
+      <button type="button" class="sort-btn" [class.active]="sortMode() === 'default'" (click)="setSortMode('default')">默认</button>
+      <button type="button" class="sort-btn" [class.active]="sortMode() === 'name'" (click)="setSortMode('name')">名称</button>
+      <button type="button" class="sort-btn" [class.active]="sortMode() === 'count'" (click)="setSortMode('count')">张数</button>
+      <button type="button" class="sort-btn" [class.active]="sortMode() === 'rating'" (click)="setSortMode('rating')">评分</button>
+      <button type="button" class="sort-btn" [class.active]="sortMode() === 'random'" (click)="setSortMode('random')" title="随机打乱">
+        <ng-icon name="ionShuffleOutline" /> 随机
+      </button>
+    </div>
+
+    @if (filteredDirectories().length !== directories().length) {
+      <div class="dir-match-summary">
+        匹配 {{ filteredDirectories().length }} / {{ directories().length }}
+        <button type="button" class="reset-link" (click)="clearFilter()">重置</button>
+      </div>
+    }
+  </div>
 }
+
+<div #gridHost class="dir-virtual-host">
+  @if (filteredDirectories().length > 0) {
+    @if (virtualWindow().paddingTop > 0) {
+      <div class="virtual-spacer" [style.height.px]="virtualWindow().paddingTop"></div>
+    }
+    <div class="dir-grid" [style.grid-template-columns]="'repeat(' + columns() + ', minmax(0, 1fr))'">
+      @for (directory of virtualWindow().items; track directory.path + '/' + directory.name) {
+        <app-gallery-directory
+          [directory]="directory"
+          [coverSize]="coverSize()" />
+      }
+    </div>
+    @if (virtualWindow().paddingBottom > 0) {
+      <div class="virtual-spacer" [style.height.px]="virtualWindow().paddingBottom"></div>
+    }
+  } @else if (directories().length > 0) {
+    <div class="dir-empty-filter">
+      <p>当前筛选条件下没有匹配的目录或套图</p>
+      <button type="button" class="btn btn-sm btn-outline-primary" (click)="clearFilter()">清除筛选</button>
+    </div>
+  }
+</div>

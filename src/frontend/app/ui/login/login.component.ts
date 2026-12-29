@@ -4,7 +4,6 @@ import {AuthenticationService} from '../../model/network/authentication.service'
 import {ErrorCodes, isErrorDTO} from '../../../../common/entities/Error';
 import {Config} from '../../../../common/config/public/Config';
 import {NavigationService} from '../../model/navigation.service';
-import {LanguageComponent} from '../language/language.component';
 import {IconComponent} from '../../icon.component';
 import {FormsModule} from '@angular/forms';
 import {NgIconComponent} from '@ng-icons/core';
@@ -16,7 +15,6 @@ import {ActivatedRoute} from '@angular/router';
   templateUrl: './login.component.html',
   styleUrl: './login.component.css',
   imports: [
-    LanguageComponent,
     IconComponent,
     FormsModule,
     NgIconComponent

@@ -1,0 +1,88 @@
+@if (mode() === 'favorites' && favTab() === 'media') {
+  <app-gallery-lightbox [grid]="grid()" />
+}
+
+<app-frame [showSearch]="true" [showShare]="false">
+  <div body class="discover-shell">
+    <div class="discover-header">
+      <h1>
+        @switch (mode()) {
+          @case ('favorites') { <ng-icon name="ionHeart" class="ic-rose" /> }
+          @case ('history') { <ng-icon name="ionTimeOutline" class="ic-emerald" /> }
+          @default { <ng-icon name="ionCompassOutline" class="ic-indigo" /> }
+        }
+        <span>{{ pageTitle() }}</span>
+      </h1>
+
+      @if (mode() === 'discover') {
+        <div class="discover-controls">
+          <select class="ctrl-select" [ngModel]="scope()" (ngModelChange)="onScopeChange($event)" aria-label="限定机构">
+            <option value="">全部机构</option>
+            @for (a of userState.visibleAgencies(); track a.relPath) {
+              <option [value]="a.relPath">{{ a.name }} ({{ a.setCount > 0 ? a.setCount + '套' : a.photoCount + 'P' }})</option>
+            }
+          </select>
+
+          <button type="button" class="ctrl-chip" [class.active]="unviewedOnly()" (click)="toggleUnviewed()">
+            <ng-icon name="ionSparklesOutline" /> 仅看未阅
+          </button>
+
+          <button type="button" class="ctrl-chip chip-rose" [class.active]="favoriteOnly()" (click)="toggleFavoriteOnly()">
+            <ng-icon name="ionHeart" /> 仅看收藏
+          </button>
+
+          <select class="ctrl-select ctrl-narrow" [ngModel]="minRating()" (ngModelChange)="onMinRatingChange($event)" aria-label="最低评分">
+            <option [ngValue]="0">任意评分</option>
+            <option [ngValue]="3">≥ 3 星</option>
+            <option [ngValue]="4">≥ 4 星</option>
+            <option [ngValue]="5">仅 5 星</option>
+          </select>
+
+          <button type="button" class="ctrl-btn" (click)="load()" [disabled]="loading()">
+            <ng-icon name="ionReloadOutline" /> 换一批
+          </button>
+          <button type="button" class="ctrl-btn ctrl-primary" (click)="jumpLucky()">
+            <ng-icon name="ionDiceOutline" /> 随机直进
+          </button>
+        </div>
+      }
+
+      @if (mode() === 'favorites') {
+        <div class="fav-tabs">
+          <button type="button" class="tab-btn" [class.active]="favTab() === 'sets'" (click)="setFavTab('sets')">
+            <ng-icon name="ionFolderOutline" /> 收藏套图
+          </button>
+          <button type="button" class="tab-btn" [class.active]="favTab() === 'media'" (click)="setFavTab('media')">
+            <ng-icon name="ionImagesOutline" /> 收藏单图
+          </button>
+        </div>
+      }
+    </div>
+
+    @if (loading()) {
+      <div class="discover-empty">加载中...</div>
+    } @else if (mode() === 'favorites' && favTab() === 'media') {
+      @if (favoriteMedia().length > 0) {
+        <app-gallery-grid [mediaGroups]="favoriteMediaGroups()" />
+      } @else {
+        <div class="discover-empty">还没有收藏单图，浏览套图或灯箱时按 H 或点红心即可收藏。</div>
+      }
+    } @else {
+      @if (sets().length > 0) {
+        <div class="discover-grid">
+          @for (set of sets(); track set.relPath) {
+            <app-set-card [item]="set" />
+          }
+        </div>
+      } @else {
+        <div class="discover-empty">
+          @switch (mode()) {
+            @case ('favorites') { 还没有收藏套图，点击任意海报卡片右上角红心即可加入收藏。 }
+            @case ('history') { 还没有浏览记录，打开任意套图后会自动出现在这里。 }
+            @default { 当前筛选条件下没有可随机抽取的套图，请放宽条件重试。 }
+          }
+        </div>
+      }
+    }
+  </div>
+</app-frame>

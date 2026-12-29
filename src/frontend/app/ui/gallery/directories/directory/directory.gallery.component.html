@@ -1,21 +1,56 @@
-<a class="button btn btn-secondary"
+<a class="poster-card"
   [routerLink]="['/gallery', directoryPath()]"
-  [queryParams]="queryService.params()">
+  [queryParams]="queryService.params()"
+  [title]="directory().name">
 
-
-  <div class="photo-container rounded overflow-hidden">
+  <div class="poster-media">
     @let cover = thumbnail();
-    @if (cover && cover.Available) {
-      <div class="photo"
-      [style.background-image]="cover.Src | cssUrl"></div>
+    @if (cover && cover.Available && cover.Src) {
+      <img
+        class="poster-img"
+        [src]="cover.Src"
+        [alt]="directory().name"
+        loading="lazy"
+        decoding="async" />
     } @else {
-      <app-icon class="no-image" />
+      <div class="poster-placeholder">
+        <app-icon class="no-image" />
+      </div>
     }
-  </div>
-  <!--Info box -->
-  <div class="info rounded-bottom">
-    <div class="directory-name">{{directory().name}}</div>
 
+    <!-- Top-left status badges -->
+    <div class="badges-tl">
+      @if (isViewed()) {
+        <span class="pill pill-viewed" title="已阅">
+          <ng-icon name="ionCheckmarkDoneOutline" />
+        </span>
+      }
+      @if (rating() > 0) {
+        <span class="pill pill-rating">
+          <ng-icon name="ionStar" /> {{ rating() }}
+        </span>
+      }
+    </div>
+
+    <!-- Top-right count & favorite action -->
+    <div class="badges-tr">
+      @if (countLabel()) {
+        <span class="pill pill-count">{{ countLabel() }}</span>
+      }
+      <button
+        type="button"
+        class="fav-btn"
+        [class.is-fav]="isFavorite()"
+        (click)="onToggleFavorite($event)"
+        [title]="isFavorite() ? '取消收藏' : '收藏套图'"
+        [attr.aria-label]="isFavorite() ? '取消收藏' : '收藏套图'">
+        <ng-icon [name]="isFavorite() ? 'ionHeart' : 'ionHeartOutline'" />
+      </button>
+    </div>
+
+    <!-- Bottom gradient title overlay -->
+    <div class="poster-overlay">
+      <div class="directory-name">{{ directory().name }}</div>
+    </div>
   </div>
 </a>
-

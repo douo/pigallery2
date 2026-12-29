@@ -84,6 +84,8 @@ export class BackendtextService {
         return $localize`Delete Compressed GPX`;
       case DefaultsJobs['Top Pick Sending']:
         return $localize`Top Pick Sending`;
+      case DefaultsJobs['Cover Thumbnail Warmup']:
+        return '目录封面预热';
       default:
         return name;
     }
@@ -117,6 +119,8 @@ export class BackendtextService {
         return $localize`Deletes all compressed GPX files`;
       case DefaultsJobs['Top Pick Sending']:
         return $localize`Gets the top photos of the selected search queries and sends them over email. You need to set up the SMTP server connection to send e-mails.`;
+      case DefaultsJobs['Cover Thumbnail Warmup']:
+        return '仅预生成所有目录与套图封面（约 25,930 张，~500MB），内页写真按需生成并受 LRU 容量治理。';
       default:
         return null;
     }

@@ -75,6 +75,7 @@ interface RendererInput {
   /** Where to render to. A temporary file: the app renames it to its final name once the rendering is done. */
   outPath?: string;
   quality: number;
+  webpEffort?: number;
   useLanczos3: boolean;
   cut?: {
     left: number;
@@ -175,12 +176,15 @@ export class ImageRendererFactory {
       image.extract(input.cut);
     }
     if (input.makeSquare === false) {
-      if (metadata.height > metadata.width) {
-        image.resize(Math.min(input.size, metadata.width), null, {
+      const oriented = metadata.orientation && metadata.orientation >= 5 && metadata.orientation <= 8;
+      const effWidth = oriented ? (metadata.height || 0) : (metadata.width || 0);
+      const effHeight = oriented ? (metadata.width || 0) : (metadata.height || 0);
+      if (effHeight > effWidth) {
+        image.resize(Math.min(input.size, effWidth || input.size), null, {
           kernel,
         });
       } else {
-        image.resize(null, Math.min(input.size, metadata.height), {
+        image.resize(null, Math.min(input.size, effHeight || input.size), {
           kernel,
         });
       }
@@ -194,7 +198,7 @@ export class ImageRendererFactory {
     let processedImg: sharp.Sharp;
     if ((input as MediaRendererInput).mediaPath) {
       processedImg = image.webp({
-        effort: 6,
+        effort: typeof input.webpEffort === 'number' ? input.webpEffort : 3,
         quality: input.quality,
         smartSubsample: true // sharper color edges for a bit more encoding time
       });

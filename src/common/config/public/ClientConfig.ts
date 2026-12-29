@@ -313,7 +313,7 @@ export class ClientSharingConfig {
       },
     description: $localize`Enables sharing.`,
   })
-  enabled: boolean = true;
+  enabled: boolean = false;
   @ConfigProperty({
     type: 'boolean',
     tags:
@@ -527,7 +527,7 @@ export class ClientMapConfig {
       name: $localize`Enable`
     }
   })
-  enabled: boolean = true;
+  enabled: boolean = false;
   @ConfigProperty({
     type: 'boolean',
     tags: {
@@ -866,7 +866,7 @@ export class NavBarSortingAndGroupingConfig {
     },
     description: $localize`Default sorting method for photo and video in a directory results.`
   })
-  defaultPhotoSortingMethod: ClientDirectorySortingConfig = new ClientDirectorySortingConfig(SortByTypes.Date, true);
+  defaultPhotoSortingMethod: ClientDirectorySortingConfig = new ClientDirectorySortingConfig(SortByTypes.Name, true);
 
   @ConfigProperty({
     type: ClientSortingConfig,
@@ -876,7 +876,7 @@ export class NavBarSortingAndGroupingConfig {
     },
     description: $localize`Default sorting method for photo and video in a search results.`
   })
-  defaultSearchSortingMethod: ClientSortingConfig = new ClientSortingConfig(SortByTypes.Date, false);
+  defaultSearchSortingMethod: ClientSortingConfig = new ClientSortingConfig(SortByTypes.Name, true);
 
   @ConfigProperty({
     type: ClientDirectoryGroupingConfig,
@@ -887,7 +887,7 @@ export class NavBarSortingAndGroupingConfig {
     },
     description: $localize`Default grouping method for photo and video in a directory results.`
   })
-  defaultPhotoGroupingMethod: ClientDirectoryGroupingConfig = new ClientDirectoryGroupingConfig(GroupByTypes.Date, true);
+  defaultPhotoGroupingMethod: ClientDirectoryGroupingConfig = new ClientDirectoryGroupingConfig(GroupByTypes.NoGrouping, true);
 
   @ConfigProperty({
     type: ClientGroupingConfig,
@@ -898,7 +898,7 @@ export class NavBarSortingAndGroupingConfig {
     },
     description: $localize`Default grouping method for photo and video in a search results.`
   })
-  defaultSearchGroupingMethod: ClientGroupingConfig = new ClientGroupingConfig(GroupByTypes.Date, false);
+  defaultSearchGroupingMethod: ClientGroupingConfig = new ClientGroupingConfig(GroupByTypes.NoGrouping, true);
 
 }
 
@@ -991,7 +991,7 @@ export class NavBarConfig {
     type: ScrollUpModes,
     description: $localize`Set when the floating scroll-up button should be visible.`,
   })
-  showScrollUpButton: ScrollUpModes = ScrollUpModes.mobileOnly;
+  showScrollUpButton: ScrollUpModes = ScrollUpModes.always;
 
   @ConfigProperty({
     tags: {
@@ -1160,6 +1160,26 @@ export class ClientLightboxConfig {
   loadFullImageIfPreviewTooSmall: boolean = true;
 
   @ConfigProperty({
+    type: 'boolean',
+    tags: {
+      name: $localize`Always load original image in lightbox`,
+      priority: ConfigPriority.advanced
+    },
+    description: $localize`When enabled, the lightbox always loads the original photo directly without requesting large preview thumbnails.`,
+  })
+  alwaysLoadOriginal: boolean = true;
+
+  @ConfigProperty({
+    type: 'boolean',
+    tags: {
+      name: $localize`Mouse wheel flips photos in lightbox`,
+      priority: ConfigPriority.advanced
+    },
+    description: $localize`When enabled and unzoomed, vertical mouse wheel switches to previous/next photo instead of zooming.`,
+  })
+  wheelNavigates: boolean = true;
+
+  @ConfigProperty({
     type: ClientLightboxTitleConfig,
     tags: {
       name: $localize`Titles`,
@@ -1205,6 +1225,66 @@ export class ThemesConfig {
    * settings save, so they can't be deleted or changed and get the fixes of new releases; the settings page shows them read-only.
    */
   static readonly BUILT_IN_THEMES: readonly { name: string, theme: string }[] = [
+    {
+      name: 'stash-dark',
+      theme:
+        ':root, [data-bs-theme=dark] {\n' +
+        '  --stash-bg: #0f1117;\n' +
+        '  --stash-surface: #181b22;\n' +
+        '  --stash-elevated: #1f232e;\n' +
+        '  --stash-border: #262b36;\n' +
+        '  --stash-border-hover: #3b4458;\n' +
+        '  --stash-text: #edf0f7;\n' +
+        '  --stash-muted: #8b95a8;\n' +
+        '  --stash-accent: #6366f1;\n' +
+        '  --stash-rose: #f43f5e;\n' +
+        '  --stash-amber: #f59e0b;\n' +
+        '  --bs-body-bg: #0f1117;\n' +
+        '  --bs-body-bg-rgb: 15, 17, 23;\n' +
+        '  --bs-body-color: #edf0f7;\n' +
+        '  --bs-body-color-rgb: 237, 240, 247;\n' +
+        '  --bs-secondary-bg: #181b22;\n' +
+        '  --bs-secondary-bg-rgb: 24, 27, 34;\n' +
+        '  --bs-tertiary-bg: #14171f;\n' +
+        '  --bs-tertiary-bg-rgb: 20, 23, 31;\n' +
+        '  --bs-border-color: #262b36;\n' +
+        '  --bs-primary: #6366f1;\n' +
+        '  --bs-primary-rgb: 99, 102, 241;\n' +
+        '  --bs-link-color: #a5b4fc;\n' +
+        '  --bs-link-hover-color: #c7d2fe;\n' +
+        '  --item-background: #181b22;\n' +
+        '  --item-border: 1px solid #262b36;\n' +
+        '  --item-hover-border-color: #4f5872;\n' +
+        '  --item-radius: 0.625rem;\n' +
+        '  --item-hover-scale: 100%;\n' +
+        '  --item-hover-image-scale: 104%;\n' +
+        '  --overlay-color: #f8fafc;\n' +
+        '  --overlay-background: linear-gradient(180deg, rgba(15,17,23,0) 0%, rgba(15,17,23,0.55) 45%, rgba(15,17,23,0.92) 100%);\n' +
+        '  --overlay-hover-background: linear-gradient(180deg, rgba(15,17,23,0) 0%, rgba(15,17,23,0.68) 40%, rgba(15,17,23,0.96) 100%);\n' +
+        '  --overlay-text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);\n' +
+        '  --overlay-font-size: 0.85rem;\n' +
+        '  --overlay-button-background: rgba(15, 17, 23, 0.72);\n' +
+        '  --overlay-button-hover-background: rgba(15, 17, 23, 0.92);\n' +
+        '  --lightbox-title-background: rgba(15, 17, 23, 0.55);\n' +
+        '  --lightbox-title-opacity: 0.92;\n' +
+        '  --lightbox-title-text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);\n' +
+        '  --popover-border: 1px solid #262b36;\n' +
+        '  --popover-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);\n' +
+        '  --separator-color: #262b36;\n' +
+        '  --transition-duration: 0.22s;\n' +
+        '  --transition-easing: cubic-bezier(0.2, 0.8, 0.2, 1);\n' +
+        '  --fade-in-duration: 0.22s;\n' +
+        '  color-scheme: dark;\n' +
+        '}\n' +
+        'body { background-color: var(--bs-body-bg); color: var(--bs-body-color); }\n' +
+        '.card, .dropdown-menu, .modal-content { background-color: var(--stash-surface); border-color: var(--stash-border); }\n' +
+        '.form-control, .form-select { background-color: var(--stash-elevated); border-color: var(--stash-border); color: var(--stash-text); }\n' +
+        '.form-control:focus, .form-select:focus { background-color: var(--stash-elevated); border-color: var(--stash-accent); color: var(--stash-text); box-shadow: 0 0 0 0.2rem rgba(99, 102, 241, 0.22); }\n' +
+        '::-webkit-scrollbar { width: 8px; height: 8px; }\n' +
+        '::-webkit-scrollbar-track { background: #0f1117; }\n' +
+        '::-webkit-scrollbar-thumb { background: #2c3242; border-radius: 4px; }\n' +
+        '::-webkit-scrollbar-thumb:hover { background: #3f4860; }'
+    },
     {
       name: 'classic',
       theme:
@@ -1307,7 +1387,7 @@ export class ThemesConfig {
     },
     description: $localize`Sets the default theme mode that is used for the application.`
   })
-  defaultMode: ThemeModes = ThemeModes.auto;
+  defaultMode: ThemeModes = ThemeModes.dark;
 
   @ConfigProperty({
     type: 'string',
@@ -1318,7 +1398,7 @@ export class ThemesConfig {
     },
     description: $localize`Selected theme to use on the site.`
   })
-  selectedTheme: string = 'modern';
+  selectedTheme: string = 'stash-dark';
 
   @ConfigProperty({
     type: 'array',
@@ -1462,7 +1542,7 @@ export class ClientVideoConfig {
       uiResetNeeded: {db: true}
     }
   })
-  enabled: boolean = true;
+  enabled: boolean = false;
   @ConfigProperty({
     type: 'array',
     arrayType: 'string',
@@ -1526,7 +1606,7 @@ export class ClientPhotoConfig {
     },
     description: $localize`Size of the thumbnails and photo previews. The best matching size will be used (smaller for photo and video thumbnail, bigger for photo preview). More sizes give better quality, but use more storage and CPU to render. If size is 240, that shorter side of the thumbnail will be 240 pixels.`,
   })
-  thumbnailSizes: number[] = [320, 540, 1080, 2160];
+  thumbnailSizes: number[] = [280];
 
   @ConfigProperty({
     type: 'unsignedInt',
@@ -1558,7 +1638,7 @@ export class ClientPhotoConfig {
     },
     description: $localize`Photo formats that are supported. Browser needs to support these formats natively. Also sharp (libvips) package should be able to convert these formats.`,
   })
-  supportedFormats: string[] = ['gif', 'jpeg', 'jpg', 'jpe', 'png', 'webp', 'svg', 'avif', 'heic', 'dng', 'arw', 'tiff', 'jxl'];
+  supportedFormats: string[] = ['gif', 'jpeg', 'jpg', 'jpe', 'png', 'webp', 'tif', 'tiff', 'svg', 'avif', 'heic', 'dng', 'arw', 'jxl'];
 
   /**
    * Generates a map for bitwise operation from icon and normal thumbnails
@@ -1648,7 +1728,7 @@ export class ClientMetaFileConfig {
     },
     description: $localize`Reads *.gpx files and renders them on the map.`
   })
-  gpx: boolean = true;
+  gpx: boolean = false;
 
   @ConfigProperty({
     type: ClientGPXCompressingConfig,
@@ -1669,7 +1749,7 @@ export class ClientMetaFileConfig {
     },
     description: $localize`Reads *.md files in a directory and shows the next to the map.`
   })
-  markdown: boolean = true;
+  markdown: boolean = false;
 
   @ConfigProperty({
     type: 'boolean',
@@ -1704,7 +1784,7 @@ export class ClientFacesConfig {
       uiResetNeeded: {db: true}
     }
   })
-  enabled: boolean = true;
+  enabled: boolean = false;
 
 
   @ConfigProperty({
@@ -1846,7 +1926,7 @@ export class ClientServiceConfig {
     },
     description: $localize`Hides the links that ask for supporting the development of PiGallery2 (on the about page and in the release notes).`,
   })
-  hideSponsorLinks: boolean = false;
+  hideSponsorLinks: boolean = true;
 
   /**
    * Normalized urlBase: '' or a path with a leading and no trailing '/' (e.g.: '/myGallery').
@@ -1962,7 +2042,7 @@ export class ClientExtensionsConfig {
       priority: ConfigPriority.advanced,
     }
   })
-  enabled: boolean = true;
+  enabled: boolean = false;
 }
 
 @SubConfigClass({tags: {client: true}, softReadonly: true})

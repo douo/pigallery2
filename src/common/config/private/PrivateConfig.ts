@@ -576,7 +576,53 @@ export class ServerPhotoConfig extends ClientPhotoConfig {
       },
     description: $localize`Between 0-100.`
   })
-  quality = 80;
+  quality = 75;
+
+  @ConfigProperty({
+    max: 6, min: 0, type: 'unsignedInt',
+    tags:
+      {
+        name: $localize`WebP encoding effort`,
+        priority: ConfigPriority.underTheHood
+      },
+    description: $localize`WebP CPU effort (0-6). Lower values encode much faster on low-power CPUs like J1900.`
+  })
+  webpEffort: number = 3;
+
+  @ConfigProperty({
+    min: 64, type: 'unsignedInt',
+    tags:
+      {
+        name: $localize`Thumbnail LRU cache high watermark`,
+        priority: ConfigPriority.advanced,
+        unit: 'MB'
+      },
+    description: $localize`Maximum thumbnail cache size in MB before automatic LRU eviction starts (directory covers are protected).`
+  })
+  cacheMaxSizeMB: number = 18432;
+
+  @ConfigProperty({
+    min: 32, type: 'unsignedInt',
+    tags:
+      {
+        name: $localize`Thumbnail LRU cache target size`,
+        priority: ConfigPriority.advanced,
+        unit: 'MB'
+      },
+    description: $localize`Target thumbnail cache size in MB after automatic LRU eviction completes.`
+  })
+  cacheEvictTargetMB: number = 15360;
+
+  @ConfigProperty({
+    min: 1000, type: 'unsignedInt',
+    tags:
+      {
+        name: $localize`Thumbnail LRU cache max files`,
+        priority: ConfigPriority.advanced
+      },
+    description: $localize`Maximum number of cached thumbnail files (inode protection) before automatic LRU eviction triggers.`
+  })
+  cacheMaxInodes: number = 650000;
 
   @ConfigProperty({
     type: 'object',
@@ -588,7 +634,7 @@ export class ServerPhotoConfig extends ClientPhotoConfig {
       },
     description: $localize`Add any sharp options here. They will be added to sharp constructor as raw params. See: https://sharp.pixelplumbing.com/api-constructor/.`
   })
-  sharpOptions = {test: 444};
+  sharpOptions = {};
 
   @ConfigProperty({
     type: 'float',
@@ -721,7 +767,17 @@ export class ServerIndexingConfig {
       },
     description: $localize`Set the reindexing sensitivity. High value check the folders for change more often.  Setting to never only indexes if never indexed or explicit running the Indexing Job.`
   })
-  reIndexingSensitivity: ReIndexingSensitivity = ReIndexingSensitivity.low;
+  reIndexingSensitivity: ReIndexingSensitivity = ReIndexingSensitivity.never;
+  @ConfigProperty({
+    type: 'boolean',
+    tags:
+      {
+        name: $localize`Fast photo metadata scan`,
+        priority: ConfigPriority.advanced
+      },
+    description: $localize`Reads only image dimensions and EXIF orientation in a single 64KB pass, skipping XMP sidecar checks and deep EXIF parsing. Dramatically speeds up scanning large read-only libraries on HDD.`
+  })
+  fastPhotoScan: boolean = true;
   @ConfigProperty({
     type: 'array',
     arrayType: 'string',
@@ -735,7 +791,7 @@ export class ServerIndexingConfig {
       },
     description: $localize`Folders to skip. A name (e.g.: temp*) matches folders anywhere, supports * and ? and is case-sensitive. 'a/b' is relative to the images folder, '/a/b' is an absolute path.`,
   })
-  excludeFolderList: string[] = ['.Trash-1000', '.dtrash', '$RECYCLE.BIN'];
+  excludeFolderList: string[] = ['.Trash-1000', '.dtrash', '$RECYCLE.BIN', '@eaDir', '__MACOSX'];
   @ConfigProperty({
     type: 'array',
     arrayType: 'string',
@@ -763,7 +819,7 @@ export class ServerIndexingConfig {
       },
     description: $localize`Photos and videos to skip by file name. Supports * and ?, case-sensitive. E.g.: ._* or *.rm`,
   })
-  excludeFilenameList: string[] = [];
+  excludeFilenameList: string[] = ['._*', '.DS_Store', 'Thumbs.db', 'desktop.ini'];
 }
 
 @SubConfigClass({softReadonly: true})
@@ -983,27 +1039,33 @@ export class ServerJobConfig {
       {}
     ),
     new JobScheduleConfig(
-      DefaultsJobs[DefaultsJobs['Photo Converting']],
-      DefaultsJobs[DefaultsJobs['Photo Converting']],
+      DefaultsJobs[DefaultsJobs['Cover Thumbnail Warmup']],
+      DefaultsJobs[DefaultsJobs['Cover Thumbnail Warmup']],
       new AfterJobTriggerConfig(DefaultsJobs[DefaultsJobs['Album Cover Filling']]),
-      {sizes: [320], maxVideoSize: 800, indexedOnly: true}
+      {}
+    ),
+    new JobScheduleConfig(
+      DefaultsJobs[DefaultsJobs['Photo Converting']],
+      DefaultsJobs[DefaultsJobs['Photo Converting']],
+      new NeverJobTriggerConfig(),
+      {sizes: [280], maxVideoSize: 800, indexedOnly: true}
     ),
     new JobScheduleConfig(
       DefaultsJobs[DefaultsJobs['Video Converting']],
       DefaultsJobs[DefaultsJobs['Video Converting']],
-      new AfterJobTriggerConfig(DefaultsJobs[DefaultsJobs['Photo Converting']]),
+      new NeverJobTriggerConfig(),
       {indexedOnly: true}
     ),
     new JobScheduleConfig(
       DefaultsJobs[DefaultsJobs['GPX Compression']],
       DefaultsJobs[DefaultsJobs['GPX Compression']],
-      new AfterJobTriggerConfig(DefaultsJobs[DefaultsJobs['Video Converting']]),
+      new NeverJobTriggerConfig(),
       {indexedOnly: true}
     ),
     new JobScheduleConfig(
       DefaultsJobs[DefaultsJobs['Temp Folder Cleaning']],
       DefaultsJobs[DefaultsJobs['Temp Folder Cleaning']],
-      new AfterJobTriggerConfig(DefaultsJobs[DefaultsJobs['GPX Compression']]),
+      new NeverJobTriggerConfig(),
       {indexedOnly: true}
     ),
   ];
@@ -1178,9 +1240,7 @@ export class ServerAlbumCoverConfig {
     description: $localize`If multiple cover is available sorts them by these methods and selects the first one. Using random sorting does not allow to use any other sorting method.`,
   })
   Sorting: ClientSortingConfig[] = [
-    new ClientSortingConfig(SortByTypes.Rating, false),
-    new ClientSortingConfig(SortByTypes.Date, false),
-    new ClientSortingConfig(SortByTypes.PersonCount, false)
+    new ClientSortingConfig(SortByTypes.Name, true)
   ];
 }
 

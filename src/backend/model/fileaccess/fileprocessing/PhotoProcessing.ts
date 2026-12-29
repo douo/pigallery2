@@ -11,6 +11,7 @@ import {MediaDTO, MediaDTOUtils} from '../../../../common/entities/MediaDTO';
 import {SupportedFormats} from '../../../../common/SupportedFormats';
 import {PersonEntry} from '../../database/enitites/person/PersonEntry';
 import {SVGIconConfig} from '../../../../common/config/public/ClientConfig';
+import {ObjectManagers} from '../../ObjectManagers';
 
 export class PhotoProcessing {
   private static initDone = false;
@@ -307,6 +308,9 @@ export class PhotoProcessing {
     // check if file already exist
     try {
       await fsp.access(outPath, fsConstants.R_OK);
+      if (ObjectManagers.isReady()) {
+        ObjectManagers.getInstance().ThumbnailCacheManager?.recordAccess(outPath);
+      }
       return outPath;
     } catch {
       // ignoring errors
@@ -321,6 +325,7 @@ export class PhotoProcessing {
       makeSquare,
       useLanczos3: Config.Media.Photo.useLanczos3,
       quality: Config.Media.Photo.quality,
+      webpEffort: Config.Media.Photo.webpEffort,
       sharpOptions: Config.Media.Photo.sharpOptions,
       animate: Config.Media.Photo.animateGif
     } as MediaRendererInput;
@@ -329,6 +334,9 @@ export class PhotoProcessing {
 
     await fsp.mkdir(outDir, {recursive: true});
     await this.taskQue.execute(input);
+    if (ObjectManagers.isReady()) {
+      await ObjectManagers.getInstance().ThumbnailCacheManager?.recordGenerated(outPath);
+    }
     return outPath;
   }
 

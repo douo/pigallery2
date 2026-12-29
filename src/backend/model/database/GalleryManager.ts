@@ -18,6 +18,7 @@ import {SessionContext} from '../SessionContext';
 import {FileEntity} from './enitites/FileEntity';
 import {Utils} from '../../../common/Utils';
 import {ServerPG2ConfMap} from '../../../common/PG2ConfMap';
+import {UserStateManager} from './UserStateManager';
 
 const LOG_TAG = '[GalleryManager]';
 
@@ -544,6 +545,25 @@ export class GalleryManager {
       }
       // directory allow/block list, needs the cache to be filled
       dir.directories = await session.directoryAccess.filterSubDirectories(dir, dir.directories);
+
+      // Apply user-pinned custom covers from independent user-state.sqlite (immune to DB rebuilds)
+      const userState = ObjectManagers.getInstance().UserStateManager;
+      if (userState) {
+        const allDirs = [dir, ...(dir.directories ?? [])];
+        const rels = allDirs.map(d => UserStateManager.dirPathToRel(d.path, d.name));
+        const customCovers = userState.getCustomCoverMap(rels);
+        if (customCovers.size > 0) {
+          for (let i = 0; i < allDirs.length; i++) {
+            const customName = customCovers.get(rels[i]);
+            if (customName && allDirs[i].cache) {
+              allDirs[i].cache.cover = {
+                name: customName,
+                directory: {path: allDirs[i].path, name: allDirs[i].name},
+              } as MediaEntity;
+            }
+          }
+        }
+      }
 
       const mQuery = connection.getRepository(MediaEntity)
         .createQueryBuilder('media')

@@ -20,12 +20,14 @@ export class AdminMWs {
     const personManager = ObjectManagers.getInstance()
       .PersonManager;
     try {
+      const cacheMgr = ObjectManagers.getInstance().ThumbnailCacheManager;
       req.resultPipe = {
         directories: await galleryManager.countDirectories(),
         photos: await galleryManager.countPhotos(),
         videos: await galleryManager.countVideos(),
         diskUsage: await galleryManager.countMediaSize(),
         persons: await personManager.countFaces(),
+        thumbnailCache: cacheMgr ? await cacheMgr.getStats(true) : undefined,
       };
       return next();
     } catch (err) {
@@ -45,6 +47,39 @@ export class AdminMWs {
           err
         )
       );
+    }
+  }
+
+  public static async getCacheStats(
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> {
+    try {
+      req.resultPipe = await ObjectManagers.getInstance().ThumbnailCacheManager.getStats(true);
+      return next();
+    } catch (err) {
+      return next(new ErrorDTO(ErrorCodes.GENERAL_ERROR, 'Error loading thumbnail cache stats', err));
+    }
+  }
+
+  public static async evictCache(
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> {
+    try {
+      const body = (req.body ?? {}) as { targetMB?: number };
+      const cacheMgr = ObjectManagers.getInstance().ThumbnailCacheManager;
+      const targetBytes = typeof body.targetMB === 'number' && body.targetMB >= 0
+        ? Math.floor(body.targetMB * 1024 * 1024)
+        : cacheMgr.getTargetBytes();
+      const result = await cacheMgr.evictIfNeeded(targetBytes);
+      const stats = await cacheMgr.getStats(true);
+      req.resultPipe = {...stats, ...result};
+      return next();
+    } catch (err) {
+      return next(new ErrorDTO(ErrorCodes.GENERAL_ERROR, 'Error evicting thumbnail cache', err));
     }
   }
 

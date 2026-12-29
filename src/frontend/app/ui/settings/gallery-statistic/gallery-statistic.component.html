@@ -13,7 +13,6 @@
   <div class="col-md-2 col-6">
     <ng-icon name="ionVideocamOutline" title="Videos" i18n-title />
     {{settingsService.statistic()?.videos ?? '...'}}
-
   </div>
   <div class="col-md-2 col-6">
     <ng-icon name="ionPersonOutline" title="Persons" i18n-title />
@@ -25,3 +24,39 @@
     {{statistic ? (statistic.diskUsage | fileSize) : '...'}}
   </div>
 </div>
+
+@if (cacheStats(); as cache) {
+  <div class="cache-monitor-card mt-3">
+    <div class="cache-header">
+      <div class="cache-title">
+        <ng-icon name="ionServerOutline" />
+        <span>缩略图 SSD 防爆盘自治缓存（LRU）</span>
+      </div>
+      <button type="button" class="btn btn-sm btn-outline-warning"
+        [disabled]="evictingNow() || cache.evicting"
+        (click)="triggerEviction()">
+        <ng-icon name="ionTrashOutline" class="me-1" />
+        {{ evictingNow() || cache.evicting ? '清理中...' : '立即执行 LRU 清理' }}
+      </button>
+    </div>
+
+    <div class="progress cache-progress my-2" role="progressbar" [attr.aria-valuenow]="usagePercent()" aria-valuemin="0" aria-valuemax="100">
+      <div class="progress-bar"
+        [class.bg-success]="usagePercent() < 75"
+        [class.bg-warning]="usagePercent() >= 75 && usagePercent() < 90"
+        [class.bg-danger]="usagePercent() >= 90"
+        [style.width.%]="usagePercent()">
+        {{ usagePercent() }}%
+      </div>
+    </div>
+
+    <div class="cache-metrics">
+      <span>当前体积：<strong>{{ cache.totalBytes | fileSize }}</strong> / {{ cache.maxBytes | fileSize }}（目标 {{ cache.targetBytes | fileSize }}）</span>
+      <span>文件数：<strong>{{ cache.fileCount }}</strong> / {{ cache.maxFiles }}</span>
+      <span>永驻保护封面：<strong>{{ cache.protectedCovers }}</strong> 张</span>
+      @if (cache.lastEvictionAt) {
+        <span>上次淘汰：{{ cache.lastEvictedCount }} 个（释放 {{ cache.lastEvictedBytes | fileSize }}）</span>
+      }
+    </div>
+  </div>
+}

@@ -23,6 +23,7 @@ import {MDFileEntity} from './enitites/MDFileEntity';
 import {MDFileDTO} from '../../../common/entities/MDFileDTO';
 import {DiskManager} from '../fileaccess/DiskManager';
 import {ExtensionDecorator} from '../extension/events/ExtensionDecorator';
+import {Config} from '../../../common/config/private/Config';
 
 const LOG_TAG = '[IndexingManager]';
 
@@ -320,15 +321,15 @@ export class IndexingManager {
       })
       .getMany();
 
+    const childMap = new Map<string, DirectoryEntity>();
+    for (const d of childDirectories) {
+      childMap.set(d.name, d);
+    }
+
     for (const directory of scannedDirectory.directories) {
       // Was this child Dir already indexed before?
-      const dirIndex = childDirectories.findIndex(
-        (d): boolean => d.name === directory.name
-      );
-
-      if (dirIndex !== -1) {
-        // directory found
-        childDirectories.splice(dirIndex, 1);
+      if (childMap.has(directory.name)) {
+        childMap.delete(directory.name);
       } else {
         // dir does not exist yet
         directory.parent = {id: currentDirId} as ParentDirectoryDTO;
@@ -346,9 +347,12 @@ export class IndexingManager {
     }
 
     // Remove child Dirs that are not anymore in the parent dir
-    await directoryRepository.remove(childDirectories, {
-      chunk: Math.max(Math.ceil(childDirectories.length / 500), 1),
-    });
+    const removedChildren = Array.from(childMap.values());
+    if (removedChildren.length > 0) {
+      await directoryRepository.remove(removedChildren, {
+        chunk: Math.max(Math.ceil(removedChildren.length / 500), 1),
+      });
+    }
   }
 
   protected async saveMetaFiles(
@@ -422,6 +426,11 @@ export class IndexingManager {
       })
       .getMany();
 
+    const indexedMap = new Map<string, MediaEntity>();
+    for (const item of indexedMedia) {
+      indexedMap.set(item.name, item);
+    }
+
     const mediaChange = {
       saveP: [] as MediaDTO[], // save/update photo
       saveV: [] as MediaDTO[], // save/update video
@@ -429,18 +438,16 @@ export class IndexingManager {
       insertV: [] as MediaDTO[], // insert video
     };
     const personsPerPhoto: { faces: FaceRegion[]; mediaName: string }[] = [];
+    let hasAnyFaces = false;
     for (let i = 0; i < media.length; i++) {
-      let mediaItem: MediaDTO | null = null;
-      for (let j = 0; j < indexedMedia.length; j++) {
-        if (indexedMedia[j].name === media[i].name) {
-          mediaItem = indexedMedia[j];
-          indexedMedia.splice(j, 1);
-          break;
-        }
+      let mediaItem: MediaDTO | null = indexedMap.get(media[i].name) ?? null;
+      if (mediaItem !== null) {
+        indexedMap.delete(media[i].name);
       }
 
       const faces = (media[i].metadata as PhotoMetadata).faces;
-      if (faces) {
+      if (faces && faces.length > 0) {
+        hasAnyFaces = true;
         // if it has faces, cache them
         // make the list distinct (some photos may contain the same person multiple times)
         (media[i].metadata as PhotoMetadataEntity).persons = [
@@ -474,36 +481,50 @@ export class IndexingManager {
         }
       }
 
-      personsPerPhoto.push({
-        faces: faces || [],
-        mediaName: mediaItem.name
-      });
+      if (hasAnyFaces || Config.Faces.enabled) {
+        personsPerPhoto.push({
+          faces: faces || [],
+          mediaName: mediaItem.name
+        });
+      }
     }
 
     await this.saveChunk(photoRepository, mediaChange.saveP, 100);
     await this.saveChunk(videoRepository, mediaChange.saveV, 100);
-    await this.saveChunk(photoRepository, mediaChange.insertP, 100);
-    await this.saveChunk(videoRepository, mediaChange.insertV, 100);
+    await this.insertChunk(photoRepository, mediaChange.insertP, 200);
+    await this.insertChunk(videoRepository, mediaChange.insertV, 200);
 
-    indexedMedia = await mediaRepository
-      .createQueryBuilder('media')
-      .where('media.directory = :dir', {
-        dir: parentDirId,
-      })
-      .select(['media.name', 'media.id'])
-      .getMany();
+    const removedMedia = Array.from(indexedMap.values());
+    if (removedMedia.length > 0) {
+      await mediaRepository.remove(removedMedia, {
+        chunk: Math.max(Math.ceil(removedMedia.length / 500), 1),
+      });
+    }
 
-    const persons: MediaFace[] = [];
-    personsPerPhoto.forEach((group): void => {
-      const mIndex = indexedMedia.findIndex(
-        (m): boolean => m.name === group.mediaName
-      );
-      persons.push(...PersonManager.toMediaFaces(indexedMedia[mIndex], group.faces));
-      indexedMedia.splice(mIndex, 1);
-    });
+    if (hasAnyFaces || Config.Faces.enabled) {
+      indexedMedia = await mediaRepository
+        .createQueryBuilder('media')
+        .where('media.directory = :dir', {
+          dir: parentDirId,
+        })
+        .select(['media.name', 'media.id'])
+        .getMany();
 
-    await ObjectManagers.getInstance().PersonManager.saveFaces({directoryId: parentDirId}, persons);
-    await mediaRepository.remove(indexedMedia);
+      const byName = new Map<string, MediaEntity>();
+      for (const m of indexedMedia) {
+        byName.set(m.name, m);
+      }
+
+      const persons: MediaFace[] = [];
+      personsPerPhoto.forEach((group): void => {
+        const m = byName.get(group.mediaName);
+        if (m) {
+          persons.push(...PersonManager.toMediaFaces(m, group.faces));
+        }
+      });
+
+      await ObjectManagers.getInstance().PersonManager.saveFaces({directoryId: parentDirId}, persons);
+    }
   }
 
   private checkSavingReady(): void {
@@ -538,6 +559,23 @@ export class IndexingManager {
       }
     }
     return ret as T;
+  }
+
+  private async insertChunk<T extends ObjectLiteral>(
+    repository: Repository<T>,
+    entities: T[],
+    size: number
+  ): Promise<void> {
+    if (entities.length === 0) {
+      return;
+    }
+    for (let i = 0; i < entities.length; i += size) {
+      await repository
+        .createQueryBuilder()
+        .insert()
+        .values(entities.slice(i, i + size))
+        .execute();
+    }
   }
 
   private async saveChunk<T extends ObjectLiteral>(

@@ -12,8 +12,7 @@
   background-color: rgba(0, 0, 0, 0.2);
 }
 
-/* The photo fills the whole screen, the controls stay off the notch, the rounded corners and the home indicator
- (env(safe-area-inset-*) is 0 on other screens) */
+/* safe-area offsets */
 
 .navigation-arrow ng-icon {
   top: 50%;
@@ -29,19 +28,16 @@
   transform: translate(-45%,-50%);
 }
 
-/* the round restart icon fills its box, unlike the narrow chevron: smaller and centered, inside the slideshow's progress ring */
 .navigation-arrow-right ng-icon.restart-icon,
 .navigation-arrow-left ng-icon.restart-icon {
-  font-size: 2.5rem; /* between xx-large (2rem) and the chevron's xxx-large (3rem) */
+  font-size: 2.5rem;
   transform: translate(-50%, -50%);
 }
 
-/* going back loops the other way round */
 .navigation-arrow-left ng-icon.restart-icon {
   transform: translate(-50%, -50%) scaleX(-1);
 }
 
-/* drawn smaller than the chevron, so it needs a thicker stroke to look as bold (overrides styles.css's 40 on the svg) */
 .navigation-arrow-right ng-icon.restart-icon ::ng-deep svg,
 .navigation-arrow-left ng-icon.restart-icon ::ng-deep svg {
   --ng-icon__stroke-width: 48;
@@ -387,4 +383,44 @@ button.top-button {
   align-items: center;
   white-space: normal;
   overflow-wrap: anywhere;
+}
+
+.lightbox-page-counter {
+  position: absolute;
+  top: calc(10px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: rgba(15, 17, 23, .72);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, .12);
+  color: #f8fafc;
+  font: 600 .85rem/1.2 sans-serif;
+  letter-spacing: .04em;
+  pointer-events: none;
+  transition: opacity .4s ease;
+}
+
+.controls .control-button.fav-active { color: #f43f5e; opacity: 1; }
+.controls .control-button.cover-active { color: #a5b4fc; opacity: 1; }
+.controls .control-button.wheel-active { color: #38bdf8; opacity: .9; }
+
+.lightbox-rating-bar { display: inline-flex; align-items: center; gap: 1px; vertical-align: middle; margin: 0 4px; }
+
+.rating-star-btn {
+  border: 0;
+  background: transparent;
+  color: rgba(255, 255, 255, .45);
+  padding: 2px;
+  font-size: 1.05rem;
+  cursor: pointer;
+  line-height: 1;
+  transition: color .15s, transform .15s;
+}
+.rating-star-btn:hover { color: #fbbf24; transform: scale(1.15); }
+.rating-star-btn.filled { color: #fbbf24; }
+@media (max-width: 767px) {
+  .lightbox-page-counter { left: 10px; transform: none; top: calc(8px + env(safe-area-inset-top)); padding: 3px 10px; font-size: .78rem; }
 }

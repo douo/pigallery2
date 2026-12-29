@@ -79,6 +79,16 @@ export class Server {
 
 
     /**
+     * Trust reverse proxy headers before session middleware so req.secure accurately
+     * reflects X-Forwarded-Proto: https from trusted loopback / private nginx proxies.
+     */
+    this.app.set('trust proxy', Server.getAppTrustProxyConfig());
+    if (Config.Server.trustProxy === 'true') {
+      Logger.warn(LOG_TAG, 'Server.trustProxy is "true": every client can fake its IP with an X-Forwarded-For header, also in the failed login logs that fail2ban reads. ' +
+        'Behind a reverse proxy on a private network use "uniquelocal" instead.');
+    }
+
+    /**
      * Session above all
      */
 
@@ -86,37 +96,36 @@ export class Server {
       session({
         name: CookieNames.session,
         keys: Config.Server.sessionSecret,
+        httpOnly: true,
         // CSRF protection: other sites can't send the session with their POST requests
         sameSite: 'lax',
       })
     );
+    this.app.use((req, _res, next) => {
+      if (req.secure && req.sessionOptions) {
+        req.sessionOptions.secure = true;
+      }
+      next();
+    });
 
     /**
      * Parse parameters in POST
      */
     // for parsing application/json
-    this.app.use(express.json());
+    this.app.use(express.json({limit: '2mb'}));
     this.app.use(cookieParser());
 
     PhotoProcessing.init();
     Localizations.init();
 
-    this.app.use(locale(Config.Server.languages, 'en'));
+    const defaultLocale = (Config.Server.languages ?? []).includes('zh') ? 'zh' : 'en';
+    this.app.use(locale(Config.Server.languages, defaultLocale));
     await ObjectManagers.getInstance().init();
 
     Router.route(this.app);
 
     // Get PORT from environment and store in Express.
     this.app.set('port', Config.Server.port);
-
-    // Set express 'trust proxy' setting to extract Remote Client IP
-    // from optional reverse proxies trusted headers
-    // See https://expressjs.com/en/guide/behind-proxies.html
-    this.app.set('trust proxy', Server.getAppTrustProxyConfig());
-    if (Config.Server.trustProxy === 'true') {
-      Logger.warn(LOG_TAG, 'Server.trustProxy is "true": every client can fake its IP with an X-Forwarded-For header, also in the failed login logs that fail2ban reads. ' +
-        'Behind a reverse proxy on a private network use "uniquelocal" instead.');
-    }
 
     // Create HTTP server.
     this.server = _http.createServer(this.app);
@@ -144,7 +153,9 @@ export class Server {
   private SIGTERM = () => {
     Logger.info(LOG_TAG, 'SIGTERM signal received');
     this.server.close(() => {
-      process.exit(0);
+      ObjectManagers.reset()
+        .catch(() => undefined)
+        .finally(() => process.exit(0));
     });
   };
 

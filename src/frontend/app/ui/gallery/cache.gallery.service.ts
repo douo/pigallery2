@@ -40,6 +40,8 @@ export class GalleryCacheService {
   private static THEME_MODE = 'THEME_MODE';
   /** About half of what browsers store (5M characters): a longer content that does not fit is not worth emptying the cache for */
   private static readonly BIG_CONTENT_LENGTH = 2.5 * 1000 * 1000;
+  private readonly pendingMediaUpdates = new Map<string, Map<string, MediaDTO>>();
+  private mediaFlushTimer: number | null = null;
 
   constructor() {
     const authService = inject(AuthenticationService);
@@ -372,36 +374,74 @@ export class GalleryCacheService {
   }
 
   /**
-   * Update media state at cache too (Eg.: thumbnail rendered)
-   * @param media: MediaBaseDTO
+   * Update media state at cache too (Eg.: thumbnail rendered).
+   * Batched and debounced (500ms) so loading 300-850 thumbnails does not re-parse/re-stringify localStorage per tile.
    */
   public mediaUpdated(media: MediaDTO): void {
-    if (Config.Gallery.enableCache === false) {
+    if (Config.Gallery.enableCache === false || !media?.directory) {
       return;
     }
+    const directoryKey =
+        GalleryCacheService.CONTENT_PREFIX +
+        Utils.concatUrls(media.directory.path, media.directory.name);
+    let byName = this.pendingMediaUpdates.get(directoryKey);
+    if (!byName) {
+      byName = new Map<string, MediaDTO>();
+      this.pendingMediaUpdates.set(directoryKey, byName);
+    }
+    byName.set(media.name, media);
+
+    if (this.mediaFlushTimer === null) {
+      this.mediaFlushTimer = window.setTimeout(() => {
+        this.mediaFlushTimer = null;
+        this.flushMediaUpdates();
+      }, 500);
+    }
+  }
+
+  private flushMediaUpdates(): void {
+    if (this.pendingMediaUpdates.size === 0) {
+      return;
+    }
+    const batch = Array.from(this.pendingMediaUpdates.entries());
+    this.pendingMediaUpdates.clear();
 
     try {
-      const directoryKey =
-          GalleryCacheService.CONTENT_PREFIX +
-          Utils.concatUrls(media.directory.path, media.directory.name);
-      const value = localStorage.getItem(directoryKey);
-      if (value != null) {
-        const directory: ParentDirectoryDTO = JSON.parse(value);
-        directory?.media?.forEach((p) => {
-          if (p.name === media.name) {
-            // update data
-            p.metadata = media.metadata;
-            if (media.missingThumbnails) {
-              p.missingThumbnails = media.missingThumbnails;
-            } else {
-              delete p.missingThumbnails;
-            }
-
-            // save changes
-            localStorage.setItem(directoryKey, JSON.stringify(directory));
-            return;
+      for (const [directoryKey, byName] of batch) {
+        const value = localStorage.getItem(directoryKey);
+        if (value == null) {
+          continue;
+        }
+        const cw = JSON.parse(value) as PackedContentWrapperWithError;
+        const list = cw?.directory?.media as unknown as Array<{ name?: string; n?: string; missingThumbnails?: number; t?: number }> | undefined;
+        if (!Array.isArray(list) || list.length === 0) {
+          continue;
+        }
+        let changed = false;
+        for (const p of list) {
+          const itemName = p.n ?? p.name;
+          if (!itemName) {
+            continue;
           }
-        });
+          const updated = byName.get(itemName);
+          if (!updated) {
+            continue;
+          }
+          changed = true;
+          if (updated.missingThumbnails) {
+            if (p.n !== undefined) {
+              p.t = updated.missingThumbnails;
+            } else {
+              p.missingThumbnails = updated.missingThumbnails;
+            }
+          } else {
+            delete p.t;
+            delete p.missingThumbnails;
+          }
+        }
+        if (changed) {
+          localStorage.setItem(directoryKey, JSON.stringify(cw));
+        }
       }
     } catch (e) {
       this.reset();

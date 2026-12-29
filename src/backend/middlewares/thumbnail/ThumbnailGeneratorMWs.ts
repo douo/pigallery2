@@ -225,6 +225,10 @@ export class ThumbnailGeneratorMWs {
     await ThumbnailGeneratorMWs.addThInfoToPhotosOfDir(photos, directory);
   }
 
+  public static async addThInfoToMediaList(photos: MediaDTO[]): Promise<void> {
+    await ThumbnailGeneratorMWs.addThInfoToPhotos(photos);
+  }
+
   private static async addThInfoToPhotos(photos: MediaDTO[]): Promise<void> {
     const directories = new Map<string, MediaDTO[]>();
     for (const photo of photos) {

@@ -50,6 +50,29 @@ export function galleryMatcherFunction(
 
 export const routes: Routes = [
   {
+    path: 'home',
+    loadComponent: () => import('./ui/discover/home/home.component').then(m => m.HomeComponent),
+    canActivate: [authGuard],
+  },
+  {
+    path: 'discover',
+    loadComponent: () => import('./ui/discover/discover-page.component').then(m => m.DiscoverPageComponent),
+    data: {mode: 'discover'},
+    canActivate: [authGuard],
+  },
+  {
+    path: 'favorites',
+    loadComponent: () => import('./ui/discover/discover-page.component').then(m => m.DiscoverPageComponent),
+    data: {mode: 'favorites'},
+    canActivate: [authGuard],
+  },
+  {
+    path: 'history',
+    loadComponent: () => import('./ui/discover/discover-page.component').then(m => m.DiscoverPageComponent),
+    data: {mode: 'history'},
+    canActivate: [authGuard],
+  },
+  {
     path: 'login',
     loadComponent: () => import('./ui/login/login.component').then(m => m.LoginComponent),
   },
@@ -103,7 +126,7 @@ export const routes: Routes = [
     component: GalleryComponent,
     canActivate: [sharingGuard],
   },
-  { path: '', redirectTo: '/login', pathMatch: 'full' },
+  { path: '', redirectTo: '/home', pathMatch: 'full' },
   // #1305: the server answers these with HTTP 404
   {
     path: '**',

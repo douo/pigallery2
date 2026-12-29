@@ -174,6 +174,17 @@
                 "media": "assets"
               }
             },
+            "nas": {
+              "localize": [
+                "zh",
+                "en"
+              ],
+              "outputPath": {
+                "base": "release/dist",
+                "browser": "",
+                "media": "assets"
+              }
+            },
             "stats": {
               "localize": false,
               "statsJson": true,

@@ -17,6 +17,8 @@ import {ExtensionManager} from './extension/ExtensionManager';
 import {ProjectedCacheManager} from './database/ProjectedCacheManager';
 import {SessionManager} from './database/SessionManager';
 import { UploadManager } from './UploadManager';
+import {ThumbnailCacheManager} from './fileaccess/ThumbnailCacheManager';
+import {UserStateManager} from './database/UserStateManager';
 
 const LOG_TAG = '[ObjectManagers]';
 
@@ -41,6 +43,8 @@ export class ObjectManagers {
   private projectedCacheManager!: ProjectedCacheManager;
   private uploadManager!: UploadManager;
   private sessionManager!: SessionManager;
+  private thumbnailCacheManager!: ThumbnailCacheManager;
+  private userStateManager!: UserStateManager;
   private initDone = false;
   private lastDayKey: string | null = null;
   private dayChangePromise: Promise<void> | null = null;
@@ -141,6 +145,8 @@ export class ObjectManagers {
     this.ProjectedCacheManager = new ProjectedCacheManager();
     this.SessionManager = new SessionManager();
     this.UploadManager = new UploadManager();
+    this.UserStateManager = new UserStateManager();
+    this.ThumbnailCacheManager = new ThumbnailCacheManager();
 
     for (const manager of ObjectManagers.getInstance().managers) {
       if (manager === ObjectManagers.getInstance().versionManager) {
@@ -345,6 +351,30 @@ export class ObjectManagers {
     }
     this.sessionManager = value;
     this.managers.push(this.sessionManager as IObjectManager);
+  }
+
+  get ThumbnailCacheManager(): ThumbnailCacheManager {
+    return this.thumbnailCacheManager;
+  }
+
+  set ThumbnailCacheManager(value: ThumbnailCacheManager) {
+    if (this.thumbnailCacheManager) {
+      this.managers.splice(this.managers.indexOf(this.thumbnailCacheManager), 1);
+    }
+    this.thumbnailCacheManager = value;
+    this.managers.push(this.thumbnailCacheManager);
+  }
+
+  get UserStateManager(): UserStateManager {
+    return this.userStateManager;
+  }
+
+  set UserStateManager(value: UserStateManager) {
+    if (this.userStateManager) {
+      this.managers.splice(this.managers.indexOf(this.userStateManager), 1);
+    }
+    this.userStateManager = value;
+    this.managers.push(this.userStateManager);
   }
 
 }

@@ -27,6 +27,7 @@ import {ExtensionActionService} from '../../../extension/extension-action.servic
 import {ExtensionActionHelper, ExtensionActionRow} from '../../../extension/extension-action.helper';
 import {ActionIconComponent} from '../../../extension/action-icon/action-icon.component';
 import {MediaSectionsComponent} from '../../../extension/media-sections/media-sections.component';
+import {UserStateService} from '../../../../model/user-state.service';
 
 
 interface LightboxExtensionActionRow extends ExtensionActionRow {
@@ -65,8 +66,13 @@ export class ControlsLightboxComponent implements OnDestroy {
   private notification = inject(NotificationService);
   private extensionService = inject(ExtensionService);
   private extensionActionService = inject(ExtensionActionService);
+  userStateService = inject(UserStateService);
 
   readonly MAX_ZOOM = 10;
+  readonly activeIndex = input<number>(-1);
+  readonly totalCount = input<number>(0);
+  readonly ratingStars = [1, 2, 3, 4, 5];
+  private lastWheelFlip = 0;
   readonly canvas = viewChild<ElementRef<HTMLCanvasElement>>('canvas');
   readonly closed = output();
   readonly toggleInfoPanel = output();
@@ -128,6 +134,39 @@ export class ControlsLightboxComponent implements OnDestroy {
     return ControlsLightboxComponent.screenClass(small, big, 'block');
   });
   readonly originalMediaPath = computed((): string | null => this.activePhoto()?.getOriginalMediaPath() ?? null);
+  readonly activeMediaRelPath = computed((): string | null => {
+    const m = this.activePhoto()?.media;
+    if (!m?.directory) {
+      return null;
+    }
+    return UserStateService.mediaPathToRel(m.directory.path, m.directory.name, m.name);
+  });
+  readonly activeDirRelPath = computed((): string | null => {
+    const m = this.activePhoto()?.media;
+    if (!m?.directory) {
+      return null;
+    }
+    return UserStateService.dirPathToRel(m.directory.path, m.directory.name);
+  });
+  readonly activeMediaState = computed(() => {
+    const rel = this.activeMediaRelPath();
+    return rel ? this.userStateService.mediaStates().get(rel) : undefined;
+  });
+  readonly isPhotoFavorite = computed((): boolean => this.activeMediaState()?.favorite === true);
+  readonly photoRating = computed((): number => this.activeMediaState()?.rating ?? 0);
+  readonly isCurrentCover = computed((): boolean => {
+    const dirRel = this.activeDirRelPath();
+    const name = this.activePhoto()?.media?.name;
+    if (!dirRel || !name) {
+      return false;
+    }
+    return this.userStateService.dirStates().get(dirRel)?.customCoverName === name;
+  });
+  readonly pageCounter = computed((): string | null => {
+    const idx = this.activeIndex();
+    const total = this.totalCount();
+    return idx >= 0 && total > 0 ? `${idx + 1} / ${total}` : null;
+  });
   // the faces with their position in % of the photo and their search link
   readonly faces = computed(() => {
     const photo = this.activePhoto()?.Photo;
@@ -252,20 +291,39 @@ export class ControlsLightboxComponent implements OnDestroy {
     }
   }
 
-  wheel($event: { deltaX: number, deltaY: number }): void {
+  wheel($event: {deltaX: number; deltaY: number; ctrlKey?: boolean}): void {
     const activePhoto = this.activePhoto();
     if (!activePhoto) {
       return;
     }
-    if ($event.deltaX < 0) {
+    if ($event.deltaX < -8) {
       if (this.navigation().hasPrev) {
         this.previousPhoto.emit();
       }
-    } else if ($event.deltaX > 0) {
+      return;
+    } else if ($event.deltaX > 8) {
       if (this.navigation().hasNext) {
         this.nextMediaManuallyTriggered();
       }
+      return;
     }
+
+    // When unzoomed and wheelNavigates mode is active (unless holding Ctrl to zoom), flip pages smoothly
+    if (this.zoom() === 1 && this.userStateService.wheelNavigates() && !$event.ctrlKey) {
+      const now = performance.now();
+      if (now - this.lastWheelFlip < 130) {
+        return;
+      }
+      if ($event.deltaY > 4 && this.navigation().hasNext) {
+        this.lastWheelFlip = now;
+        this.nextMediaManuallyTriggered();
+      } else if ($event.deltaY < -4 && this.navigation().hasPrev) {
+        this.lastWheelFlip = now;
+        this.previousPhoto.emit();
+      }
+      return;
+    }
+
     if (!this.zoomable()) {
       return;
     }
@@ -316,6 +374,34 @@ export class ControlsLightboxComponent implements OnDestroy {
     this.facesShown.set(true);
   }
 
+  togglePhotoFavorite(): void {
+    const rel = this.activeMediaRelPath();
+    if (!rel) {
+      return;
+    }
+    this.showControls();
+    this.userStateService.toggleMediaFavorite(rel).catch(console.error);
+  }
+
+  ratePhoto(stars: number): void {
+    const rel = this.activeMediaRelPath();
+    if (!rel) {
+      return;
+    }
+    this.showControls();
+    this.userStateService.setMediaRating(rel, stars).catch(console.error);
+  }
+
+  setAsSetCover(): void {
+    const dirRel = this.activeDirRelPath();
+    const fileName = this.activePhoto()?.media?.name;
+    if (!dirRel || !fileName) {
+      return;
+    }
+    this.showControls();
+    this.userStateService.setDirCustomCover(dirRel, fileName).catch(console.error);
+  }
+
   // A tap on a face is handled by onTap: the first tap only shows the faces and a double tap zooms.
   // A mouse or the keyboard opens the search of the face; with a modifier key the browser opens the link itself (e.g. new tab).
   onFaceClick($event: MouseEvent, url: string): void {
@@ -357,13 +443,35 @@ export class ControlsLightboxComponent implements OnDestroy {
     const activePhoto = this.activePhoto();
     switch (event.key) {
       case 'ArrowLeft':
+      case 'a':
+      case 'A':
         if (this.navigation().hasPrev) {
           this.previousPhoto.emit();
         }
         break;
       case 'ArrowRight':
-        if (this.navigation().hasNext) {
+      case 'd':
+      case 'D':
+        if (event.shiftKey && (event.key === 'd' || event.key === 'D') && this.canDownload()) {
+          void this.downloadOriginal();
+        } else if (!event.shiftKey && this.navigation().hasNext) {
           this.nextMediaManuallyTriggered();
+        }
+        break;
+      case 'h':
+      case 'H':
+        if (this.isPhoto()) {
+          this.togglePhotoFavorite();
+        }
+        break;
+      case '0':
+      case '1':
+      case '2':
+      case '3':
+      case '4':
+      case '5':
+        if (this.isPhoto() && !event.ctrlKey && !event.metaKey && !event.altKey) {
+          this.ratePhoto(Number(event.key));
         }
         break;
       case 'i':
@@ -384,26 +492,23 @@ export class ControlsLightboxComponent implements OnDestroy {
       case 'C':
         this.lightboxService.setCaptionAlwaysOn(!this.lightboxService.captionAlwaysOn());
         break;
-      case 'a':
-      case 'A':
-        this.lightboxService.setFacesAlwaysOn(!this.lightboxService.facesAlwaysOn());
-        break;
       case 'l':
       case 'L':
         this.lightboxService.setLoopVideos(!this.lightboxService.loopVideos());
         break;
-      case 'd':
-      case 'D':
-        if (event.shiftKey && this.canDownload()) {
-          void this.downloadOriginal();
-        }
-        break;
       case 'Escape': // escape
         this.closed.emit();
         break;
-      case ' ': // space
+      case ' ': // space: toggle photo slideshow or video playback
+        event.preventDefault();
         if (activePhoto && activePhoto.isVideo()) {
           this.mediaElement()?.playPause();
+        } else if (activePhoto && activePhoto.isPhoto()) {
+          if (this.slideShowRunning()) {
+            this.pauseClicked();
+          } else {
+            this.playClicked();
+          }
         }
         break;
     }

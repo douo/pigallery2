@@ -35,6 +35,7 @@ type Writeable<T> = { -readonly [P in keyof T]: T[P] };
 // the part of better-sqlite3's Database that is used here
 interface BetterSqlite3Db {
   function(name: string, options: { deterministic: boolean }, fn: (text: string | null) => string | null): void;
+  pragma(sql: string): unknown;
 }
 
 export class SQLConnection {
@@ -348,6 +349,11 @@ export class SQLConnection {
         ),
         // for the accent- and case-insensitive search (#1309)
         prepareDatabase: (db: BetterSqlite3Db): void => {
+          db.pragma('journal_mode = WAL');
+          db.pragma('synchronous = NORMAL');
+          db.pragma('cache_size = -65536');
+          db.pragma('temp_store = MEMORY');
+          db.pragma('busy_timeout = 5000');
           db.function('fold', {deterministic: true}, foldText);
         },
       };

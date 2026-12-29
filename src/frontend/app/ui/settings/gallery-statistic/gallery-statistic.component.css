@@ -1,0 +1,40 @@
+.cache-monitor-card {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--stash-elevated, #1f232e);
+  border: 1px solid var(--stash-border, #262b36);
+}
+
+.cache-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cache-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.cache-progress {
+  height: 16px;
+  background: var(--stash-bg, #0f1117);
+  border-radius: 8px;
+}
+
+.cache-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 0.82rem;
+  color: var(--stash-muted, #8b95a8);
+}
+
+.cache-metrics strong {
+  color: var(--stash-text, #edf0f7);
+}

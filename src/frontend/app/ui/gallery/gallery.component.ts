@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, computed, inject, linkedSignal, signal, viewChild } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, effect, inject, linkedSignal, signal, untracked, viewChild } from '@angular/core';
 import {AuthenticationService} from '../../model/network/authentication.service';
 import {ActivatedRoute, Params, Router} from '@angular/router';
 import {ContentService} from './content.service';
@@ -39,6 +39,7 @@ import {LightboxService} from './lightbox/lightbox.service';
 import {EmptyStateComponent} from '../utils/empty-state/empty-state.component';
 import {SearchQueryParserService} from './search/search-query-parser.service';
 import {GallerySectionsComponent} from '../extension/gallery-sections/gallery-sections.component';
+import {UserStateService} from '../../model/user-state.service';
 
 @Component({
   selector: 'app-gallery',
@@ -87,6 +88,9 @@ export class GalleryComponent implements OnInit, OnDestroy {
   uploaderService = inject(UploaderService);
   private searchQueryParser = inject(SearchQueryParserService);
   private lightboxService = inject(LightboxService);
+  userStateService = inject(UserStateService);
+  readonly ratingStars = [1, 2, 3, 4, 5];
+  private lastRecordedDirRel: string | null = null;
 
   readonly grid = viewChild(GalleryGridComponent);
 
@@ -113,6 +117,28 @@ export class GalleryComponent implements OnInit, OnDestroy {
   public readonly media = computed((): MediaDTO[] =>
     this.directoryContent()?.mediaGroups.flatMap((mediaGroup) => mediaGroup.media) ?? []
   );
+  public readonly currentDirRelPath = computed((): string | null => {
+    const dir = this.contentLoader.content()?.directory;
+    if (!dir || dir.isPartial) {
+      return null;
+    }
+    return UserStateService.dirPathToRel(dir.path, dir.name);
+  });
+  public readonly currentDirName = computed((): string => {
+    const dir = this.contentLoader.content()?.directory;
+    if (!dir) {
+      return '';
+    }
+    return dir.name === '.' ? '全部图库' : dir.name;
+  });
+  public readonly currentDirState = computed(() => {
+    const rel = this.currentDirRelPath();
+    return rel ? this.userStateService.dirStates().get(rel) : undefined;
+  });
+  public readonly showSetBar = computed((): boolean => {
+    const rel = this.currentDirRelPath();
+    return !!rel && rel !== '.' && this.media().length > 0;
+  });
   public readonly isMediaWithLocation = computed((): boolean =>
     this.media().some((m) => !!m.metadata?.positionData?.GPSData?.longitude)
   );
@@ -161,6 +187,45 @@ export class GalleryComponent implements OnInit, OnDestroy {
   constructor() {
     this.mapEnabled = Config.Map.enabled;
     PageHelper.showScrollY('gallery');
+
+    // Load user states for current set + photos, and record view history when entering a photo set
+    effect(() => {
+      const dir = this.contentLoader.content()?.directory;
+      const media = this.media();
+      if (!dir || dir.isPartial) {
+        return;
+      }
+      const rel = UserStateService.dirPathToRel(dir.path, dir.name);
+      untracked(() => {
+        const mediaRels = media.map(m => UserStateService.mediaPathToRel(m.directory.path, m.directory.name, m.name));
+        this.userStateService.loadBatch([rel], mediaRels).catch(console.error);
+        if (media.length > 0 && rel !== '.' && this.lastRecordedDirRel !== rel) {
+          this.lastRecordedDirRel = rel;
+          this.userStateService.recordDirView(rel).catch(console.error);
+        }
+      });
+    });
+  }
+
+  toggleCurrentSetFavorite(): void {
+    const rel = this.currentDirRelPath();
+    if (rel) {
+      this.userStateService.toggleDirFavorite(rel).catch(console.error);
+    }
+  }
+
+  rateCurrentSet(stars: number): void {
+    const rel = this.currentDirRelPath();
+    if (rel) {
+      this.userStateService.setDirRating(rel, stars).catch(console.error);
+    }
+  }
+
+  jumpNextRandomSet(): void {
+    const rel = this.currentDirRelPath();
+    const parts = rel ? rel.split('/') : [];
+    const scope = parts.length >= 2 && parts[0] === 'sets' ? `${parts[0]}/${parts[1]}` : undefined;
+    this.userStateService.jumpToRandomSet(scope).catch(console.error);
   }
 
   get ContentWrapper(): ContentWrapperWithError {

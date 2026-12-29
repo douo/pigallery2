@@ -40,6 +40,22 @@
     </div>
   }
 
+  <!-- Single photo favorite & rating quick overlay -->
+  <button
+    type="button"
+    class="tile-fav-btn"
+    [class.is-fav]="isFavorite()"
+    (click)="onToggleFavorite($event)"
+    [title]="isFavorite() ? '取消收藏' : '收藏单图'"
+    [attr.aria-label]="isFavorite() ? '取消收藏' : '收藏单图'">
+    <ng-icon [name]="isFavorite() ? 'ionHeart' : 'ionHeartOutline'" />
+  </button>
+  @if (rating() > 0) {
+    <div class="tile-rating-badge">
+      <ng-icon name="ionStar" /> {{ rating() }}
+    </div>
+  }
+
   <!-- the actions of extensions -->
   @if (extensionActions().length > 0) {
     <div class="media-buttons">
